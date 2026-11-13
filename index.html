@@ -124,6 +124,228 @@
     </div>
   </div>
 
+  <!-- MODAL DE BASE DE DATOS DE PREPARACIONES POR CÓDIGO / PRÁCTICA -->
+  <div id="modalPreparaciones" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border-2 border-slate-900 max-w-4xl w-full overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-clipboard-list text-amber-400"></i>
+          <h3 class="text-sm font-bold uppercase tracking-wide">Preparaciones, Ayuno por Edad y Plantilla de Mensaje</h3>
+        </div>
+        <button type="button" onclick="cerrarModalPreparaciones()" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Selector interno del modal: 1. Preparaciones y Ayuno por Edad | 2. Plantilla de Mensaje y Autorización -->
+      <div class="bg-slate-100 border-b border-slate-300 px-4 pt-2 flex gap-2 text-xs font-bold">
+        <button type="button" id="btnSubTabPreps" onclick="switchModalPrepTab('preps')" class="px-3.5 py-2 rounded-t-lg bg-white text-slate-900 border-t border-x border-slate-300">
+          1. Preparaciones y Ayuno por Edad
+        </button>
+        <button type="button" id="btnSubTabTemplate" onclick="switchModalPrepTab('template')" class="px-3.5 py-2 rounded-t-lg text-slate-600 hover:text-slate-900">
+          2. Plantilla de Mensaje y Autorización Previa
+        </button>
+      </div>
+
+      <!-- SUB-PESTAÑA 1: PREPARACIONES Y AYUNO AUTOMÁTICO POR EDAD -->
+      <div id="subTabPrepsContent" class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 text-xs text-slate-700 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-amber-50 border border-amber-200 p-3 rounded-lg">
+            <div>
+              <p class="font-bold text-amber-900">Cargá acá tu archivo <code>preps.xlsx</code> o <code>.csv</code> con las preparaciones</p>
+              <p class="text-[11px] text-amber-800">Quedará guardado automáticamente. En ecografías abdominales, el sistema adapta las horas de ayuno según la edad del paciente.</p>
+            </div>
+            <label for="prepsFileInput" class="cursor-pointer bg-amber-600 hover:bg-amber-500 text-white font-bold px-3.5 py-2 rounded-lg shadow transition inline-flex items-center gap-1.5 shrink-0">
+              <i class="fa-solid fa-file-import"></i>
+              <span>Subir preps.xlsx / .csv</span>
+              <input id="prepsFileInput" type="file" accept=".xlsx,.xls,.csv,.txt" class="hidden" onchange="handlePrepsFileUpload(event)" />
+            </label>
+          </div>
+
+          <!-- Regla de Horas de Ayuno por Edad para Ecografías Abdominales -->
+          <div class="bg-sky-50 border border-sky-200 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-sky-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-child-reaching text-sky-600"></i>
+                <span>Horas de Ayuno Automático según Edad (Según PDF Oficial Argus):</span>
+              </span>
+              <span class="text-[11px] text-sky-700 font-mono">Variable: <code>{AYUNO_EDAD}</code></span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="bg-white p-2 rounded border border-sky-200">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase">Bebés hasta 2 años</label>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <input id="ayunoEdad0a2" type="number" min="1" max="12" onchange="guardarConfigAyunoEdad()" class="w-14 px-1.5 py-0.5 border border-slate-300 rounded font-mono font-bold text-slate-900" value="2" />
+                  <span class="text-slate-600 font-semibold">hs de ayuno</span>
+                </div>
+              </div>
+              <div class="bg-white p-2 rounded border border-sky-200">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase">Niños entre 2 y 6 años</label>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <input id="ayunoEdad2a6" type="number" min="1" max="12" onchange="guardarConfigAyunoEdad()" class="w-14 px-1.5 py-0.5 border border-slate-300 rounded font-mono font-bold text-slate-900" value="4" />
+                  <span class="text-slate-600 font-semibold">hs de ayuno</span>
+                </div>
+              </div>
+              <div class="bg-white p-2 rounded border border-sky-200">
+                <label class="block text-[10px] font-bold text-slate-500 uppercase">Mayores a 6 años y Adultos</label>
+                <div class="flex items-center gap-1 mt-0.5">
+                  <input id="ayunoEdadAdulto" type="number" min="1" max="14" onchange="guardarConfigAyunoEdad()" class="w-14 px-1.5 py-0.5 border border-slate-300 rounded font-mono font-bold text-slate-900" value="8" />
+                  <span class="text-slate-600 font-semibold">hs de ayuno</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Formulario para Agregar o Editar cualquier Código / Preparación -->
+          <form onsubmit="agregarPreparacionManual(event)" class="bg-white border border-slate-300 rounded-lg p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <span id="formPrepTitulo" class="font-bold text-slate-800 uppercase text-[11px]">Agregar o Modificar Preparación</span>
+              <input id="buscarPrepInput" type="text" oninput="renderTablaPreparaciones()" placeholder="Buscar código o estudio en la base..." class="px-2.5 py-1 border border-slate-300 rounded text-xs w-56 focus:outline-none focus:ring-1 focus:ring-sky-500" />
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2">
+              <input id="prepCodigoInput" type="text" required placeholder="Código (ej: 341078)" class="sm:col-span-3 px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <input id="prepNombreInput" type="text" placeholder="Nombre de la práctica (ej: RM DE RECTO)" class="sm:col-span-5 px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-sky-500" />
+              <input id="prepNotaOperadorInput" type="text" placeholder="Alerta interna operador (no se envía al paciente)" class="sm:col-span-4 px-2.5 py-1.5 border border-amber-300 bg-amber-50/50 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              <textarea id="prepTextoInput" rows="3" required placeholder="Indicaciones para el paciente (podés usar viñetas o {AYUNO_EDAD} para que cambie según la edad)" class="sm:col-span-10 px-2.5 py-1.5 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+              <button type="submit" class="sm:col-span-2 bg-sky-600 hover:bg-sky-500 text-white font-bold px-3 py-1.5 rounded-lg transition flex items-center justify-center gap-1">
+                <i class="fa-solid fa-floppy-disk"></i>
+                <span>Guardar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="p-4 overflow-y-auto flex-1">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-300 text-slate-500 uppercase">
+                <th class="py-2 px-2 w-44">Código / Estudio</th>
+                <th class="py-2 px-2">Preparación (Paciente) y Alerta Interna (Operador)</th>
+                <th class="py-2 px-2 w-24 text-right">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaPreparacionesBody" class="divide-y divide-slate-200"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- SUB-PESTAÑA 2: PLANTILLA GENERAL EDITABLE Y TEXTO DE AUTORIZACIÓN PREVIA -->
+      <div id="subTabTemplateContent" class="hidden flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+        <div class="bg-slate-100 border border-slate-300 rounded-lg p-3 text-slate-700">
+          <p class="font-bold text-slate-900 mb-1">Variables automáticas disponibles para usar en tu plantilla:</p>
+          <div class="flex flex-wrap gap-1.5 font-mono text-[11px]">
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{PACIENTE}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{FECHA}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{HORA}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{SEDE}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{PROFESIONAL}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{ENTIDAD}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{EDAD}</span>
+            <span class="bg-white px-2 py-0.5 rounded border border-slate-300">{ESTUDIOS_Y_PREPARACIONES}</span>
+            <span class="bg-amber-50 text-amber-900 font-bold px-2 py-0.5 rounded border border-amber-300">{AUTORIZACION_PREVIA}</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 uppercase mb-1">Asunto del Correo Automático</label>
+          <input id="templateSubjectInput" type="text" class="w-full px-3 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 uppercase mb-1">Cuerpo General del Mensaje Automático</label>
+          <textarea id="templateBodyInput" rows="9" class="w-full p-3 border border-slate-300 rounded-lg font-sans text-xs text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+
+        <div class="bg-amber-50 border border-amber-300 rounded-lg p-3 space-y-1.5">
+          <label class="block font-bold text-amber-950 uppercase">
+            <i class="fa-solid fa-file-shield mr-1"></i>Texto adicional cuando tildás "Solicitar Autorización Previa" (<code>{AUTORIZACION_PREVIA}</code>)
+          </label>
+          <textarea id="templateAuthTextInput" rows="2" class="w-full p-2.5 bg-white border border-amber-300 rounded-lg font-sans text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-amber-500"></textarea>
+        </div>
+
+        <div class="flex justify-between items-center pt-1">
+          <button type="button" onclick="restaurarPlantillaPorDefecto()" class="text-xs font-semibold text-rose-600 hover:underline">
+            Restaurar plantilla original por defecto
+          </button>
+          <button type="button" onclick="guardarPlantillaMensaje()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-bold px-4 py-2 rounded-lg shadow transition">
+            Guardar Plantilla de Mensaje
+          </button>
+        </div>
+      </div>
+
+      <div class="px-4 py-2.5 bg-slate-100 border-t border-slate-200 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+          <span id="contadorPrepsCargadas" class="text-xs text-slate-500 font-medium">0 preparaciones registradas</span>
+          <button type="button" onclick="restaurarPreparacionesDeFabrica()" class="text-xs font-semibold text-rose-600 hover:underline">
+            Restaurar Base Original del PDF
+          </button>
+        </div>
+        <button type="button" onclick="cerrarModalPreparaciones()" class="px-4 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE VISTA PREVIA DEL MENSAJE / CORREO ANTES DE COPIAR O ENVIAR POR WEBMAIL -->
+  <div id="modalPreviewMensaje" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-xl shadow-xl border-2 border-slate-900 max-w-xl w-full overflow-hidden flex flex-col">
+      <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-envelope-open-text text-sky-400"></i>
+          <h3 class="text-sm font-bold uppercase tracking-wide">Confirmación de Turno y Preparación</h3>
+        </div>
+        <button type="button" onclick="cerrarModalPreviewMensaje()" class="text-slate-300 hover:text-white">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <!-- Alerta interna para el operador (si el estudio requiere citar 20 min antes, consultar litiasis o cargar contraste) -->
+        <div id="previewMsgOperatorAlert" class="hidden bg-rose-50 border border-rose-300 text-rose-900 px-3 py-2 rounded-lg text-[11px] font-semibold"></div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div>
+            <label class="block font-bold text-slate-600 uppercase mb-1">Para (E-mail Paciente)</label>
+            <input id="previewMsgEmail" type="text" placeholder="paciente@email.com" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+          <div>
+            <label class="block font-bold text-slate-600 uppercase mb-1">Asunto del Correo</label>
+            <input id="previewMsgSubject" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-500" />
+          </div>
+        </div>
+
+        <!-- Tilde de Autorización Previa en vivo dentro del modal -->
+        <label class="flex items-center gap-2 bg-amber-50 border border-amber-300 px-3 py-2 rounded-lg cursor-pointer select-none">
+          <input id="previewMsgAuthCheck" type="checkbox" onchange="onToggleAuthFromModal(this.checked)" class="w-4 h-4 accent-amber-600 rounded cursor-pointer" />
+          <span class="font-bold text-amber-950">
+            Incluir pedido de foto de *AUTORIZACIÓN* previa de la cobertura
+          </span>
+        </label>
+
+        <div>
+          <label class="block font-bold text-slate-600 uppercase mb-1">Mensaje con Fecha, Hora, Sede y Preparación</label>
+          <textarea id="previewMsgBody" rows="11" class="w-full p-3 border border-slate-300 rounded-lg font-sans text-xs text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-sky-500"></textarea>
+        </div>
+        <input id="previewMsgTurnoId" type="hidden" />
+      </div>
+      <div class="px-4 py-3 bg-slate-100 border-t border-slate-200 flex flex-wrap justify-between items-center gap-2">
+        <button type="button" onclick="cerrarModalPreviewMensaje()" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-white">
+          Cerrar
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copiarMensajeDesdeModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition flex items-center gap-1.5">
+            <i class="fa-regular fa-copy"></i>
+            <span>Copiar Texto</span>
+          </button>
+          <button type="button" onclick="abrirWebmailDesdeModal()" class="bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Abrir en Webmail Argus</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL RÁPIDO PARA OCUPAR UN TURNO DISPONIBLE (BACHE) DIGITALMENTE -->
   <div id="modalOcuparBache" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-xl shadow-xl border-2 border-slate-900 max-w-lg w-full overflow-hidden">
@@ -243,6 +465,12 @@
         <button type="button" onclick="abrirModalCodigos()" class="bg-argus-800 hover:bg-argus-700 text-sky-200 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg border border-argus-700 transition flex items-center gap-1.5" title="Ver o agregar códigos de prácticas (ej: 185238 Doppler Vasos de Cuello)">
           <i class="fa-solid fa-barcode"></i>
           <span>Códigos Prácticas</span>
+        </button>
+
+        <!-- Botón Base de Preparaciones (preps.xlsx) -->
+        <button type="button" onclick="abrirModalPreparaciones()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5" title="Cargar archivo preps.xlsx o editar las preparaciones de cada código">
+          <i class="fa-solid fa-clipboard-list"></i>
+          <span>Preparaciones (preps.xlsx)</span>
         </button>
 
         <!-- Botón Descargar Planilla PDF -->
@@ -454,13 +682,13 @@
         <table class="w-full text-left border-collapse">
           <thead>
             <tr class="bg-slate-800 text-white text-[11px] font-semibold uppercase tracking-wider">
-              <th class="py-3 px-3.5 w-28">Horario</th>
-              <th class="py-3 px-3.5">Paciente / DNI / Entidad</th>
-              <th class="py-3 px-3.5 w-28">Edad / F. Nac.</th>
-              <th class="py-3 px-3.5 w-44">Teléfono</th>
-              <th class="py-3 px-3.5">Código y Prácticas Asignadas</th>
-              <th class="py-3 px-3.5 w-64">Observaciones</th>
-              <th class="py-3 px-3.5 w-40 text-center">Estado del Turno</th>
+              <th class="py-3 px-3 w-28">Horario</th>
+              <th class="py-3 px-3 min-w-[200px]">Paciente / DNI / Entidad</th>
+              <th class="py-3 px-3 w-28">Edad / F. Nac.</th>
+              <th class="py-3 px-3 w-60">Teléfono / Confirmación</th>
+              <th class="py-3 px-3 min-w-[240px]">Código y Prácticas Asignadas</th>
+              <th class="py-3 px-3 w-64">Observaciones</th>
+              <th class="py-3 px-3 w-40 text-center">Estado</th>
             </tr>
           </thead>
           <tbody id="turnosTableBody" class="divide-y divide-slate-200 text-xs sm:text-sm">
@@ -535,47 +763,161 @@
     // La aplicación inicia completamente vacía (sin datos de Virgolini precargados)
     const DEFAULT_TURNOS = [];
 
-    // Nomenclador de códigos por práctica (se usa como respaldo si una fila no trae "Código Práctica"
-    // y se enriquece automáticamente con los códigos del archivo CSV/Excel que subas)
+    // Nomenclador oficial integrado (incluye todos los códigos del PDF de Preparaciones + Ecografías/Doppler/RM/TC/DMO)
     const DEFAULT_PRACTICE_CODES = {
-      "DOPPLER VASOS DE CUELLO": "185238",
-      "ECOGRAFIA MAMARIA UNI O BILATERAL": "180106",
-      "ECOGRAFIA TRANSVAGINAL": "180150",
-      "DOPPLER MAMARIO UNI O BILATERAL": "185208",
-      "DOPPLER TRANSVAGINAL": "185706",
       "ECOGRAFIA COMPLETA DE ABDOMEN": "180112",
-      "MAMOGRAFIA Y ECO MAMARIA EN COMBO": "COMBO",
-      "MAMOGRAFIA CON EKLUND Y ECO MAMARIA EN COMBO": "COMBO/1",
-      "MAMOGRAFIA CON MAGNIFICACION Y ECO MAMARIA EN COMBO": "COMBO/3",
-      "ECOGRAFIA TOCOGINECOLOGICA": "180104",
-      "ECOGRAFIA TOCOGINECOLOGICA OBSTETRICA": "180104",
+      "ECO ABDOMINAL": "180112",
+      "ECOGRAFIA ABDOMINAL": "180112",
+      "ECOGRAFIA HEPATOBILIAR": "180113",
+      "ECO HEPATOBILIAR": "180113",
       "ECOGRAFIA RENAL": "180113",
       "ECOGRAFIA RENAL BILATERAL": "180113",
-      "ECOGRAFIA DE VEJIGA O PROSTATA": "180111",
-      "ECOGRAFIA VESICOPROSTATICA": "180111",
+      "ECOGRAFIA TOCOGINECOLOGICA": "180104",
+      "ECO TOCOGINECOLOGICA": "180104",
+      "ECOGRAFIA TOCOGINECOLOGICA OBSTETRICA": "180104",
+      "ECOGRAFIA TRANSLUCENCIA NUCAL": "180105",
+      "ECOGRAFIA TRANSLUCENCIA NUCAL PLUS TN PLUS": "180105",
+      "TN PLUS": "180105",
+      "ECOGRAFIA MAMARIA UNI O BILATERAL": "180106",
       "ECOGRAFIA TIROIDEA": "180107",
-      "DOPPLER TIROIDES": "185212",
-      "DOPPLER TIROIDEO": "185212",
-      "DOPPLER ARTERIAL DE MIEMBROS INFERIORES": "185240",
-      "DOPPLER ARTERIAL MIEMBROS INFERIORES": "185240",
-      "DOPPLER VENOSO DE MIEMBROS INFERIORES": "185243",
-      "DOPPLER VENOSO MIEMBROS INFERIORES": "185243",
-      "DOPPLER ARTERIAL DE MIEMBROS SUPERIORES": "185239",
-      "DOPPLER VENOSO DE MIEMBROS SUPERIORES": "185242",
-      "DOPPLER AORTA ABDOMINAL O ILIACA": "185236",
+      "ECOGRAFIA PLEURAL": "180108",
+      "ECOGRAFIA TESTICULAR": "180110",
+      "ECOGRAFIA DE VEJIGA O PROSTATA": "180114",
+      "ECOGRAFIA VEJIGA PROSTATA": "180114",
+      "ECOGRAFIA VESICOPROSTATICA": "180114",
       "ECOGRAFIA DE PARED ABDOMINAL": "180116",
       "ECOGRAFIA REGION INGUINAL": "180116",
       "ECOGRAFIA DE PARTES BLANDAS": "180116",
-      "ECOGRAFIA PARTES BLANDAS": "180116",
-      "ECOGRAFIA TESTICULAR": "180110",
-      "DOPPLER TESTICULAR": "185215",
+      "ECOGRAFIA AORTA ABDOMINAL": "180117",
+      "ECOGRAFIA PANCREATICA O SUPRARRENAL": "180118",
+      "DOPPLER HEPATICO O ESPLENOPORTAL": "180142",
+      "DOPPLER RENAL": "180143",
+      "ECOGRAFIA TRANSVAGINAL": "180150",
+      "DOPPLER MESENTERICO": "180189",
       "DOPPLER OBSTETRICO": "185204",
-      "ECOGRAFIA HEPATOBILIAR": "180109",
-      "ECOGRAFIA PLEURAL": "180108"
+      "DOPPLER MAMARIO UNI O BILATERAL": "185208",
+      "DOPPLER MAMARIO": "185208",
+      "DOPPLER AORTA ABDOMINAL O ILIACA": "185211",
+      "DOPPLER TIROIDES": "185212",
+      "DOPPLER TIROIDEO": "185212",
+      "DOPPLER TESTICULAR": "185215",
+      "DOPPLER VESICAL GINECOLOGICO": "185228",
+      "DOPPLER VASOS DE CUELLO": "185238",
+      "DOPPLER ARTERIAL DE MIEMBROS SUPERIORES": "185239",
+      "DOPPLER ARTERIAL DE MIEMBROS INFERIORES": "185240",
+      "DOPPLER ARTERIAL MIEMBROS INFERIORES": "185240",
+      "DOPPLER VENOSO DE MIEMBROS SUPERIORES": "185242",
+      "DOPPLER VENOSO DE MIEMBROS INFERIORES": "185243",
+      "DOPPLER VENOSO MIEMBROS INFERIORES": "185243",
+      "DOPPLER TRANSVAGINAL": "185706",
+      "MAMOGRAFIA Y ECO MAMARIA EN COMBO": "COMBO",
+      "MAMOGRAFIA CON EKLUND Y ECO MAMARIA EN COMBO": "COMBO/1",
+      "MAMOGRAFIA CON MAGNIFICACION Y ECO MAMARIA EN COMBO": "COMBO/3",
+      "TC DE ABDOMEN COMPLETA": "341008",
+      "TOMOGRAFIA DE ABDOMEN COMPLETA": "341008",
+      "RM DE RECTO": "341078",
+      "RM DE PELVIS DE ALTA RESOLUCION": "341078",
+      "RM DE ABDOMEN": "341094",
+      "RM MULTIPARAMETRICA DE PROSTATA": "343043",
+      "RM DE PELVIS DINAMICA": "343170",
+      "RM OSEA": "200560",
+      "DENSITOMETRIA OSEA": "200560"
     };
 
-    const STORAGE_CODES_KEY = 'argus_codigos_practicas_v1';
+    const STORAGE_CODES_KEY = 'argus_codigos_practicas_v2';
     let practiceCodesMap = { ...DEFAULT_PRACTICE_CODES };
+
+    // =========================================================================
+    // BASE DE DATOS OFICIAL DE PREPARACIONES (INTEGRADA DEL PDF ARGUS)
+    // Estructurada en viñetas claras para cuando son textos largos (RM / TC)
+    // =========================================================================
+    const DEFAULT_PREPARATIONS = {
+      "180112": "• Ayuno: Concurrir con {AYUNO_EDAD} de ayuno previo al estudio.\n• Medicación: No suspender la medicación habitual.",
+      "180113": "• Ayuno: Concurrir con {AYUNO_EDAD} de ayuno previo al estudio.\n• Medicación: No suspender la medicación habitual.",
+      "180104": "• Ingesta previa: Tomar 1 litro de agua una hora antes del estudio y retener la orina.",
+      "180114": "• Ingesta previa: Tomar 1 litro de agua una hora antes del estudio y retener la orina.",
+      "180111": "• Ingesta previa: Tomar 1 litro de agua una hora antes del estudio y retener la orina.",
+      "180117": "• Ayuno: Concurrir con {AYUNO_EDAD} de ayuno previo al estudio.\n• Medicación: No suspender la medicación habitual.",
+      "180118": "• Ayuno: Concurrir con {AYUNO_EDAD} de ayuno previo al estudio.\n• Medicación: No suspender la medicación habitual.",
+      "180105": "• Semana de realización: Debe realizarse entre la semana 11 y 14 de embarazo.\n• Si es TN Plus (Análisis asociado): Además de la orden de ecografía, el médico derivante debe entregar una orden aparte solicitando el análisis de sangre \"FREE BHCG y PAPP-A\" (realizar en laboratorio a partir de la semana 9 de gestación).\n• Estudios previos: Traer estudios relacionados realizados fuera de Argus. No requiere otra preparación.",
+      "180142": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Dieta (Adultos): Evitar 24 hs antes del turno verduras crudas y cocidas, frutas secas, leche, bebidas azucaradas y gasificadas.\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "180143": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "180189": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "185208": "• Higiene de la piel: No aplicar desodorante, crema ni talco en la zona de mamas y axilas.\n• Estudios previos: Traer todos los estudios previos relacionados realizados fuera de Argus. No requiere otra preparación.",
+      "185211": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "186211": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "185236": "• Ayuno: Concurrir con {AYUNO_EDAD} previo al estudio (se permite la ingesta de agua).\n• Medicación: No suspender la medicación habitual.\n• Puntualidad: Presentarse 10 minutos antes con DNI, orden médica y estudios previos.",
+      "185228": "• Ingesta previa: Tomar 1 litro de agua una hora antes del estudio y retener la orina.\n• Medicación: No suspender su medicación habitual.",
+      "105228": "• Ingesta previa: Tomar 1 litro de agua una hora antes del estudio y retener la orina.\n• Medicación: No suspender su medicación habitual.",
+      "180106": "• Higiene de la piel: No aplicar desodorante, crema ni talco en la zona de mamas y axilas.\n• Estudios previos: Traer estudios mamarios previos realizados fuera de Argus.",
+      "180150": "• No requiere preparación previa ni retención de orina.\n• Estudios previos: Concurrir con estudios ginecológicos anteriores.",
+      "185706": "• No requiere preparación previa ni retención de orina.\n• Estudios previos: Concurrir con estudios previos relacionados.",
+      "185238": "• No requiere preparación previa.\n• Estudios previos: Concurrir con estudios anteriores si los tuviera.",
+      "180107": "• No requiere preparación previa. Concurrir con estudios anteriores de tiroides si los tuviera.",
+      "185212": "• No requiere preparación previa. Concurrir con estudios anteriores de tiroides si los tuviera.",
+      "185240": "• No requiere preparación previa. Traer estudios anteriores si los tuviera.",
+      "185243": "• No requiere preparación previa. Traer estudios anteriores si los tuviera.",
+      "COMBO": "• Higiene de la piel: No aplicar desodorante, crema ni talco en mamas ni axilas.\n• Estudios previos: Traer todos los estudios mamarios anteriores realizados fuera de Argus.",
+      "COMBO/1": "• Higiene de la piel: No aplicar desodorante, crema ni talco en mamas ni axilas.\n• Estudios previos: Traer todos los estudios mamarios anteriores realizados fuera de Argus.",
+      "COMBO/3": "• Higiene de la piel: No aplicar desodorante, crema ni talco en mamas ni axilas.\n• Estudios previos: Traer todos los estudios mamarios anteriores realizados fuera de Argus.",
+      "RESONANCIA GENERAL": "• Importante: Concurrir sin maquillaje en el rostro.\n• Metales: Retirar todos los objetos metálicos antes del estudio (aparatos auditivos, relojes, alhajas, piercings, celular y ropa con cierres o ganchos metálicos).\n• Implantes: Si tiene marcapasos u otro implante, informarlo al personal de Argus.\n• Puntualidad: Presentarse 10 minutos antes del turno con DNI, orden médica y estudios previos.",
+      "341078": "• Dieta previa (24 hs antes): Realizar dieta blanda (no comer carnes rojas, harinas ni verduras de hoja). La mañana del estudio, consumir opción liviana.\n• Enemol (noche anterior): Aplicarse un Enemol (microenema de limpieza, venta libre en farmacias). No es necesario en patología anal ni en pacientes con colostomía.\n• Medicación: No suspender su medicación habitual.\n• Metales e Implantes: Retirar todos los objetos metálicos (relojes, alhajas, piercings, ropa con cierres/ganchos). Informar si posee marcapasos u otro implante.\n• Puntualidad y Previos: Presentarse 20 MINUTOS ANTES del turno con DNI, orden médica y todos los estudios previos realizados fuera de Argus.",
+      "341094": "• Ayuno: 4 horas de ayuno previo al estudio.\n• Medicación: No suspender su medicación habitual.\n• Metales e Implantes: Retirar todos los objetos metálicos antes del estudio (relojes, alhajas, piercings, cierres). Si tiene marcapasos u otro implante, informarlo a Argus.\n• Puntualidad: Presentarse 10 minutos antes del horario del turno con DNI, orden médica y estudios previos.",
+      "343043": "• Dieta (día del estudio): En desayuno o almuerzo evitar harinas, carnes rojas y verduras de hoja.\n• Medicación requerida: Traer 1 comprimido de BUSCAPINA SIMPLE (el personal de Argus le indicará cuándo tomarlo). No suspender su medicación habitual.\n• Enemol (noche anterior): Aplicarse un Enemol (microenema de limpieza, venta libre). No es necesario en patología anal ni colostomía.\n• Estudios previos y Laboratorio: Traer laboratorio con valores de PSA y estudios previos fuera de Argus. (Si tiene insuficiencia renal o es monorreno: traer laboratorio de creatinina de hasta 1 semana de antigüedad; informar si realiza diálisis).\n• Metales e Implantes: Retirar objetos metálicos. Informar si posee marcapasos o implante.\n• Puntualidad: Presentarse 20 MINUTOS ANTES del turno con DNI y orden médica.",
+      "343170": "• Dieta previa (24 hs antes): Realizar dieta blanda (no comer carnes rojas, harinas ni verduras de hoja). Mañana del estudio: opción liviana.\n• Enemol (noche anterior): Aplicarse un Enemol (microenema de limpieza, venta libre). No es necesario en patología anal ni colostomía.\n• Elemento requerido: Traer 1 PAÑAL DESCARTABLE. No suspender medicación habitual.\n• Información del examen: Evalúa el piso pelviano (no lleva contraste endovenoso; se administra gel ecográfico a base de agua con cánula fina y se solicitan maniobras dinámicas como Kegel y Valsalva).\n• Metales e Implantes: Retirar objetos metálicos. Informar si tiene marcapasos o implante.\n• Puntualidad: Presentarse 20 MINUTOS ANTES del turno con DNI, orden médica y estudios previos.",
+      "TOMOGRAFIA GENERAL": "• Puntualidad: Presentarse 10 minutos antes del horario del turno con su DNI, orden médica y estudios previos relacionados.",
+      "341008": "• Ingesta previa: 4 horas antes del turno deberá tomar 1 botella de contraste oral (que puede retirar previamente por cualquier sucursal de Argus) y 3 horas antes del turno tomar 1 litro de agua (no hace falta retener).\n• ACLARACIÓN IMPORTANTE: Si el estudio es solicitado por LITIASIS RENAL, CÓLICO RENAL o CÁLCULOS RENALES, NO debe realizar la ingesta de contraste oral.\n• Colostomía: Si tiene bolsa de colostomía, concurrir con la bolsa limpia y vacía y traer material de ostomía extra (bolsas, adhesivos).\n• Medicación y Puntualidad: No suspender su medicación habitual. Presentarse 10 minutos antes del turno con DNI, orden médica y estudios previos.",
+      "200560": "• No requiere preparación previa.\n• Puntualidad: Presentarse 10 minutos antes del horario del turno con su DNI, orden médica y estudios previos relacionados."
+    };
+
+    // Notas internas exclusivas para el operador administrativo (según el PDF, no se pegan en el mail del paciente)
+    const DEFAULT_OPERATOR_NOTES = {
+      "341078": "Citar al paciente 20 min antes. Si el estudio es contrastado, recordá cargar el adicional (de lo contrario no llegarán las indicaciones).",
+      "343043": "Citar 20 min antes. Verificar si es contrastado y preguntar por insuficiencia renal / marcapasos.",
+      "343170": "Citar 20 min antes. Recordar al paciente traer pañal descartable.",
+      "341008": "CONSULTAR DX: si es por litiasis renal, cólico renal o cálculos renales NO debe tomar contraste oral. Si es contrastado, recordá cargar el adicional.",
+      "TOMOGRAFIA GENERAL": "Si el estudio es contrastado, recordá cargar el adicional."
+    };
+
+    const STORAGE_PREPS_KEY = 'argus_preparaciones_v2';
+    const STORAGE_OP_NOTES_KEY = 'argus_op_notes_v2';
+    const STORAGE_AYUNO_EDAD_KEY = 'argus_ayuno_edad_v2';
+    const STORAGE_MSG_TEMPLATE_KEY = 'argus_msg_template_v1';
+
+    let preparationsMap = { ...DEFAULT_PREPARATIONS };
+    let operatorNotesMap = { ...DEFAULT_OPERATOR_NOTES };
+
+    // Configuración oficial de horas de ayuno según edad del PDF de Argus:
+    // Bebés hasta 2 años: 2 hs | Niños entre 2 y 6 años: 4 hs | Mayores a 6 años y Adultos: 8 hs
+    const DEFAULT_AYUNO_EDAD_CONFIG = {
+      edad0a2: 2,
+      edad2a6: 4,
+      edadAdulto: 8
+    };
+    let ayunoEdadConfig = { ...DEFAULT_AYUNO_EDAD_CONFIG };
+
+    // Configuración de plantilla general y texto de Autorización Previa
+    const DEFAULT_MESSAGE_TEMPLATE = {
+      subject: "Confirmación de Turno - Argus Diagnóstico Médico ({FECHA} - {HORA} hs)",
+      body: `Estimado/a {PACIENTE}:
+
+Nos comunicamos de ARGUS DIAGNÓSTICO MÉDICO S.A. ({SEDE}) para confirmar su turno médico:
+
+- Fecha: {FECHA}
+- Horario: {HORA} hs
+- Sede: {SEDE}
+- Profesional: Dr./Dra. {PROFESIONAL}
+
+ESTUDIO(S) Y PREPARACIÓN INDICADA:
+{ESTUDIOS_Y_PREPARACIONES}
+{AUTORIZACION_PREVIA}
+Por favor, recuerde concurrir con DNI, credencial de su cobertura ({ENTIDAD}) y orden médica vigente.
+
+Saludos cordiales,
+Argus Diagnóstico Médico S.A.`,
+      authText: "Estimado/a le solicitamos que nos envíe una foto de la *AUTORIZACIÓN* que le brindó su cobertura para verificar que estén correctos los datos de la misma."
+    };
+    let messageTemplateConfig = { ...DEFAULT_MESSAGE_TEMPLATE };
 
     let allTurnos = [];
     let filteredTurnos = [];
@@ -595,10 +937,518 @@
         console.error(e);
       }
       loadPracticeCodesFromStorage();
+      loadPreparationsFromStorage();
+      loadAyunoAndTemplateFromStorage();
       allTurnos = [];
       populateMedicosAndPracticasDropdowns();
       applyFilters();
     });
+
+    // =========================================================================
+    // GESTIÓN DE PREPARACIONES, AYUNO POR EDAD, PLANTILLA Y WEBMAIL ARGUS
+    // =========================================================================
+    function loadAyunoAndTemplateFromStorage() {
+      try {
+        const savedAyuno = localStorage.getItem(STORAGE_AYUNO_EDAD_KEY);
+        if (savedAyuno) {
+          ayunoEdadConfig = { ...DEFAULT_AYUNO_EDAD_CONFIG, ...JSON.parse(savedAyuno) };
+        }
+        const savedTpl = localStorage.getItem(STORAGE_MSG_TEMPLATE_KEY);
+        if (savedTpl) {
+          messageTemplateConfig = { ...DEFAULT_MESSAGE_TEMPLATE, ...JSON.parse(savedTpl) };
+        }
+      } catch (e) {
+        console.error('Error cargando configuración de ayuno/plantilla:', e);
+      }
+      syncAyunoAndTemplateInputs();
+    }
+
+    function syncAyunoAndTemplateInputs() {
+      const i02 = document.getElementById('ayunoEdad0a2');
+      const i26 = document.getElementById('ayunoEdad2a6');
+      const iAd = document.getElementById('ayunoEdadAdulto');
+      if (i02) i02.value = ayunoEdadConfig.edad0a2;
+      if (i26) i26.value = ayunoEdadConfig.edad2a6;
+      if (iAd) iAd.value = ayunoEdadConfig.edadAdulto;
+
+      const sInput = document.getElementById('templateSubjectInput');
+      const bInput = document.getElementById('templateBodyInput');
+      const aInput = document.getElementById('templateAuthTextInput');
+      if (sInput) sInput.value = messageTemplateConfig.subject;
+      if (bInput) bInput.value = messageTemplateConfig.body;
+      if (aInput) aInput.value = messageTemplateConfig.authText;
+    }
+
+    function guardarConfigAyunoEdad() {
+      ayunoEdadConfig = {
+        edad0a2: parseInt(document.getElementById('ayunoEdad0a2')?.value || '2', 10),
+        edad2a6: parseInt(document.getElementById('ayunoEdad2a6')?.value || '4', 10),
+        edadAdulto: parseInt(document.getElementById('ayunoEdadAdulto')?.value || '8', 10)
+      };
+      try {
+        localStorage.setItem(STORAGE_AYUNO_EDAD_KEY, JSON.stringify(ayunoEdadConfig));
+      } catch (e) {
+        console.error(e);
+      }
+      renderTurnosTable();
+      showToast('Horas de ayuno por edad actualizadas.', 'success');
+    }
+
+    function switchModalPrepTab(tab) {
+      const subPreps = document.getElementById('subTabPrepsContent');
+      const subTpl = document.getElementById('subTabTemplateContent');
+      const btnPreps = document.getElementById('btnSubTabPreps');
+      const btnTpl = document.getElementById('btnSubTabTemplate');
+
+      if (tab === 'preps') {
+        subPreps.classList.remove('hidden');
+        subTpl.classList.add('hidden');
+        btnPreps.className = 'px-3.5 py-2 rounded-t-lg bg-white text-slate-900 border-t border-x border-slate-300';
+        btnTpl.className = 'px-3.5 py-2 rounded-t-lg text-slate-600 hover:text-slate-900';
+      } else {
+        subPreps.classList.add('hidden');
+        subTpl.classList.remove('hidden');
+        btnTpl.className = 'px-3.5 py-2 rounded-t-lg bg-white text-slate-900 border-t border-x border-slate-300';
+        btnPreps.className = 'px-3.5 py-2 rounded-t-lg text-slate-600 hover:text-slate-900';
+      }
+    }
+
+    function guardarPlantillaMensaje() {
+      const subject = document.getElementById('templateSubjectInput')?.value.trim() || DEFAULT_MESSAGE_TEMPLATE.subject;
+      const body = document.getElementById('templateBodyInput')?.value || DEFAULT_MESSAGE_TEMPLATE.body;
+      const authText = document.getElementById('templateAuthTextInput')?.value.trim() || DEFAULT_MESSAGE_TEMPLATE.authText;
+
+      messageTemplateConfig = { subject, body, authText };
+      try {
+        localStorage.setItem(STORAGE_MSG_TEMPLATE_KEY, JSON.stringify(messageTemplateConfig));
+      } catch (e) {
+        console.error(e);
+      }
+      showToast('Plantilla de mensaje y texto de autorización guardados.', 'success');
+    }
+
+    function restaurarPlantillaPorDefecto() {
+      messageTemplateConfig = { ...DEFAULT_MESSAGE_TEMPLATE };
+      try {
+        localStorage.removeItem(STORAGE_MSG_TEMPLATE_KEY);
+      } catch (e) {
+        console.error(e);
+      }
+      syncAyunoAndTemplateInputs();
+      showToast('Se restauró la plantilla original.', 'info');
+    }
+
+    // Devuelve el texto de horas de ayuno correspondiente a la edad del paciente según PDF oficial de Argus:
+    // Bebés hasta 2 años: 2 hs | Niños entre 2 y 6 años: 4 hs | Mayores a 6 años y Adultos: 8 hs
+    function getFastingHoursTextByAge(edad) {
+      if (edad === null || edad === undefined || isNaN(edad)) {
+        return `${ayunoEdadConfig.edadAdulto} horas`;
+      }
+      const num = Number(edad);
+      if (num < 2) return `${ayunoEdadConfig.edad0a2} horas (paciente de ${num} ${num === 1 ? 'año' : 'años'})`;
+      if (num <= 6) return `${ayunoEdadConfig.edad2a6} horas (paciente de ${num} años)`;
+      return `${ayunoEdadConfig.edadAdulto} horas`;
+    }
+
+    // Determina si un estudio lleva ayuno calculado por edad (según el PDF de Argus)
+    function isAbdominalFastingStudy(practicaStr) {
+      const u = String(practicaStr || '').toUpperCase();
+      return (
+        u.includes('180112') ||
+        u.includes('180113') ||
+        u.includes('180117') ||
+        u.includes('180118') ||
+        u.includes('180142') ||
+        u.includes('180143') ||
+        u.includes('180189') ||
+        u.includes('185211') ||
+        u.includes('186211') ||
+        u.includes('185236') ||
+        (u.includes('ABDOMEN') && !u.includes('PARED') && !u.includes('341094') && !u.includes('341008')) ||
+        u.includes('HEPATOBILIAR') ||
+        u.includes('HEPATICO') ||
+        u.includes('ESPLENOPORTAL') ||
+        u.includes('PANCREATICA') ||
+        u.includes('SUPRARRENAL') ||
+        u.includes('MESENTERICO') ||
+        u.includes('AORTA')
+      );
+    }
+
+    function loadPreparationsFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_PREPS_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            preparationsMap = { ...DEFAULT_PREPARATIONS, ...parsed };
+          }
+        }
+        const savedNotes = localStorage.getItem(STORAGE_OP_NOTES_KEY);
+        if (savedNotes) {
+          const parsedNotes = JSON.parse(savedNotes);
+          if (parsedNotes && typeof parsedNotes === 'object') {
+            operatorNotesMap = { ...DEFAULT_OPERATOR_NOTES, ...parsedNotes };
+          }
+        }
+      } catch (e) {
+        console.error('Error cargando preparaciones:', e);
+      }
+    }
+
+    function savePreparationsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_PREPS_KEY, JSON.stringify(preparationsMap));
+        localStorage.setItem(STORAGE_OP_NOTES_KEY, JSON.stringify(operatorNotesMap));
+      } catch (e) {
+        console.error('Error guardando preparaciones:', e);
+      }
+    }
+
+    function restaurarPreparacionesDeFabrica() {
+      preparationsMap = { ...DEFAULT_PREPARATIONS };
+      operatorNotesMap = { ...DEFAULT_OPERATOR_NOTES };
+      practiceCodesMap = { ...DEFAULT_PRACTICE_CODES };
+      try {
+        localStorage.removeItem(STORAGE_PREPS_KEY);
+        localStorage.removeItem(STORAGE_OP_NOTES_KEY);
+        localStorage.removeItem(STORAGE_CODES_KEY);
+      } catch (e) {
+        console.error(e);
+      }
+      renderTablaPreparaciones();
+      renderTurnosTable();
+      showToast('Se restauró la base original de códigos y preparaciones del PDF.', 'info');
+    }
+
+    function abrirModalPreparaciones() {
+      syncAyunoAndTemplateInputs();
+      renderTablaPreparaciones();
+      const modal = document.getElementById('modalPreparaciones');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModalPreparaciones() {
+      const modal = document.getElementById('modalPreparaciones');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    // Busca el nombre descriptivo de una práctica dado su código
+    function getPracticeNameByCode(code) {
+      for (const [name, c] of Object.entries(practiceCodesMap)) {
+        if (c === code) return name;
+      }
+      return '';
+    }
+
+    function renderTablaPreparaciones() {
+      const tbody = document.getElementById('tablaPreparacionesBody');
+      const countEl = document.getElementById('contadorPrepsCargadas');
+      const searchQ = normalizeText(document.getElementById('buscarPrepInput')?.value || '');
+      if (!tbody) return;
+
+      const entries = Object.entries(preparationsMap)
+        .filter(([key, prep]) => {
+          if (!searchQ) return true;
+          const pracName = getPracticeNameByCode(key);
+          return normalizeText(`${key} ${pracName} ${prep}`).includes(searchQ);
+        })
+        .sort((a, b) => a[0].localeCompare(b[0]));
+
+      if (countEl) countEl.textContent = `${Object.keys(preparationsMap).length} preparaciones en la base`;
+
+      tbody.innerHTML = entries.map(([key, prep]) => {
+        const pracName = getPracticeNameByCode(key);
+        const opNote = operatorNotesMap[key] || '';
+        return `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-2 align-top">
+            <div class="font-mono font-bold text-amber-800">${escapeHtml(key)}</div>
+            ${pracName ? `<div class="text-[11px] font-semibold text-slate-600 mt-0.5">${escapeHtml(pracName)}</div>` : ''}
+          </td>
+          <td class="py-2.5 px-2 text-slate-800 align-top">
+            <div class="whitespace-pre-line leading-relaxed">${escapeHtml(prep)}</div>
+            ${opNote ? `<div class="mt-1.5 bg-amber-50 border border-amber-300 text-amber-900 px-2 py-1 rounded text-[11px] font-semibold"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Operador: ${escapeHtml(opNote)}</div>` : ''}
+          </td>
+          <td class="py-2.5 px-2 text-right align-top whitespace-nowrap">
+            <button type="button" onclick="cargarPreparacionParaEditar('${escapeHtml(key)}')" class="text-sky-600 hover:text-sky-800 font-bold px-1.5 py-0.5 mr-1" title="Editar esta preparación">
+              <i class="fa-solid fa-pen-to-square"></i> Editar
+            </button>
+            <button type="button" onclick="eliminarPreparacionManual('${escapeHtml(key)}')" class="text-slate-400 hover:text-rose-600 px-1.5 py-0.5" title="Eliminar preparación">
+              <i class="fa-solid fa-trash-can"></i>
+            </button>
+          </td>
+        </tr>
+      `;
+      }).join('');
+    }
+
+    function cargarPreparacionParaEditar(key) {
+      const prep = preparationsMap[key] || '';
+      const pracName = getPracticeNameByCode(key) || '';
+      const opNote = operatorNotesMap[key] || '';
+
+      document.getElementById('prepCodigoInput').value = key;
+      const nombreInput = document.getElementById('prepNombreInput');
+      if (nombreInput) nombreInput.value = pracName;
+      const opInput = document.getElementById('prepNotaOperadorInput');
+      if (opInput) opInput.value = opNote;
+      document.getElementById('prepTextoInput').value = prep;
+      document.getElementById('prepTextoInput').focus();
+      showToast(`Editando ${key}. Modificá el texto y tocá Guardar.`, 'info');
+    }
+
+    function agregarPreparacionManual(e) {
+      e.preventDefault();
+      const rawKey = document.getElementById('prepCodigoInput').value.trim().toUpperCase();
+      const key = cleanPracticeCode(rawKey) || rawKey;
+      const pracName = (document.getElementById('prepNombreInput')?.value || '').trim().toUpperCase();
+      const opNote = (document.getElementById('prepNotaOperadorInput')?.value || '').trim();
+      const prep = document.getElementById('prepTextoInput').value.trim();
+      if (!key || !prep) return;
+
+      preparationsMap[key] = prep;
+      if (pracName) {
+        practiceCodesMap[pracName] = key;
+        preparationsMap[pracName] = prep;
+      }
+      if (opNote) {
+        operatorNotesMap[key] = opNote;
+      } else {
+        delete operatorNotesMap[key];
+      }
+
+      savePreparationsToStorage();
+      savePracticeCodesToStorage();
+      document.getElementById('prepCodigoInput').value = '';
+      if (document.getElementById('prepNombreInput')) document.getElementById('prepNombreInput').value = '';
+      if (document.getElementById('prepNotaOperadorInput')) document.getElementById('prepNotaOperadorInput').value = '';
+      document.getElementById('prepTextoInput').value = '';
+      renderTablaPreparaciones();
+      renderTurnosTable();
+      showToast(`Preparación guardada para ${key}`, 'success');
+    }
+
+    function eliminarPreparacionManual(key) {
+      delete preparationsMap[key];
+      delete operatorNotesMap[key];
+      savePreparationsToStorage();
+      renderTablaPreparaciones();
+      renderTurnosTable();
+    }
+
+    // Lector directo en el navegador para el archivo preps.xlsx o .csv
+    function handlePrepsFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+
+      const lowerName = file.name.toLowerCase();
+      const reader = new FileReader();
+
+      reader.onload = function(e) {
+        try {
+          const buffer = e.target.result;
+          let rows = [];
+
+          if (lowerName.endsWith('.csv') || lowerName.endsWith('.txt')) {
+            let text = '';
+            try {
+              text = new TextDecoder('utf-8', { fatal: true }).decode(buffer);
+            } catch (err) {
+              text = new TextDecoder('iso-8859-1').decode(buffer);
+            }
+            const parsed = Papa.parse(text, { header: false, skipEmptyLines: true });
+            rows = parsed.data || [];
+          } else {
+            const workbook = XLSX.read(new Uint8Array(buffer), { type: 'array' });
+            for (const sheetName of workbook.SheetNames) {
+              const sheet = workbook.Sheets[sheetName];
+              const sheetRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+              if (sheetRows && sheetRows.length > 0) {
+                rows = rows.concat(sheetRows);
+              }
+            }
+          }
+
+          let importedCount = 0;
+          rows.forEach(row => {
+            if (!Array.isArray(row)) return;
+            const nonEmpty = row.map(c => String(c ?? '').trim()).filter(Boolean);
+            if (nonEmpty.length < 2) return;
+
+            const firstNorm = normalizeText(nonEmpty[0]);
+            if (firstNorm === 'codigo' || firstNorm === 'codigo practica' || firstNorm === 'practica' || firstNorm === 'estudio') {
+              return;
+            }
+
+            if (nonEmpty.length >= 3) {
+              const col0 = cleanPracticeCode(nonEmpty[0]);
+              const col1 = nonEmpty[1].toUpperCase().replace(/\s+/g, ' ');
+              const prepText = nonEmpty.slice(2).join(' - ').trim();
+              if (col0 && prepText) {
+                preparationsMap[col0] = prepText;
+                importedCount++;
+              }
+              if (col1 && prepText) {
+                preparationsMap[col1] = prepText;
+                if (col0 && /^(\d{4,7}|COMBO(?:\/\d+)?)$/i.test(col0)) {
+                  practiceCodesMap[col1] = col0;
+                }
+              }
+            } else {
+              const keyRaw = nonEmpty[0].toUpperCase().replace(/\s+/g, ' ');
+              const prepText = nonEmpty[1].trim();
+              const combinedMatch = keyRaw.match(/^(\d{4,7}|COMBO(?:\/\d+)?)\s*[-–:]?\s*(.+)$/i);
+              if (combinedMatch) {
+                const code = cleanPracticeCode(combinedMatch[1]);
+                const name = combinedMatch[2].trim().toUpperCase();
+                preparationsMap[code] = prepText;
+                if (name) {
+                  preparationsMap[name] = prepText;
+                  practiceCodesMap[name] = code;
+                }
+              } else {
+                const key = cleanPracticeCode(keyRaw) || keyRaw;
+                preparationsMap[key] = prepText;
+              }
+              importedCount++;
+            }
+          });
+
+          if (importedCount === 0) {
+            showToast('No se encontraron filas con Código y Preparación en el archivo.', 'error');
+            return;
+          }
+
+          savePreparationsToStorage();
+          savePracticeCodesToStorage();
+          renderTablaPreparaciones();
+          renderTurnosTable();
+          showToast(`Se importaron ${importedCount} preparaciones desde ${file.name}`, 'success');
+        } catch (err) {
+          console.error('Error leyendo preps:', err);
+          showToast('Error al leer el archivo de preparaciones.', 'error');
+        }
+      };
+
+      reader.readAsArrayBuffer(file);
+    }
+
+    // Activa o desactiva el pedido de Autorización Previa para un turno puntual
+    function toggleAutorizacionTurno(turnoId, isChecked) {
+      const checkedVal = Boolean(isChecked);
+      const idx = allTurnos.findIndex(t => t.id === turnoId);
+      if (idx === -1) return;
+      allTurnos[idx].requiereAutorizacion = checkedVal;
+
+      // Sincronizar también en las listas activas de pantalla (ya que buildAgendaWithGaps clona cada fila)
+      filteredTurnos.forEach(t => {
+        if (t.id === turnoId) t.requiereAutorizacion = checkedVal;
+      });
+      displayRowsWithGaps.forEach(t => {
+        if (t.id === turnoId) t.requiereAutorizacion = checkedVal;
+      });
+
+      renderTurnosTable();
+      showToast(
+        checkedVal
+          ? 'Se agregó el pedido de *AUTORIZACIÓN* al mensaje.'
+          : 'Se quitó el pedido de *AUTORIZACIÓN* del mensaje.',
+        'info'
+      );
+    }
+
+    // Cambia el tilde de Autorización en vivo dentro del modal de vista previa de mensaje
+    function onToggleAuthFromModal(isChecked) {
+      const checkedVal = Boolean(isChecked);
+      const turnoId = document.getElementById('previewMsgTurnoId').value;
+      const turno = allTurnos.find(t => t.id === turnoId);
+      if (!turno) return;
+      turno.requiereAutorizacion = checkedVal;
+
+      filteredTurnos.forEach(t => {
+        if (t.id === turnoId) t.requiereAutorizacion = checkedVal;
+      });
+      displayRowsWithGaps.forEach(t => {
+        if (t.id === turnoId) t.requiereAutorizacion = checkedVal;
+      });
+
+      const { subject, body } = buildConfirmationMessageData(turno);
+      document.getElementById('previewMsgSubject').value = subject;
+      document.getElementById('previewMsgBody').value = body;
+      renderTurnosTable();
+    }
+
+    // Copia texto al portapapeles de forma compatible con iframes
+    function copyTextToClipboard(text) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.focus();
+      textarea.select();
+      try {
+        document.execCommand('copy');
+      } catch (err) {
+        console.error('Error al copiar:', err);
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // Acción 1: Copiar mensaje directamente desde la fila de la tabla
+    function copiarMensajeTurno(turnoId) {
+      const turno = allTurnos.find(t => t.id === turnoId);
+      if (!turno) return;
+      const { body } = buildConfirmationMessageData(turno);
+      copyTextToClipboard(body);
+      showToast(`Mensaje con preparación copiado (${turno.paciente})`, 'success');
+    }
+
+    function cerrarModalPreviewMensaje() {
+      const modal = document.getElementById('modalPreviewMensaje');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copiarMensajeDesdeModal() {
+      const body = document.getElementById('previewMsgBody').value;
+      copyTextToClipboard(body);
+      showToast('Mensaje copiado al portapapeles.', 'success');
+    }
+
+    // Acción 3: Abrir directamente Roundcube de Argus (https://webmail.argus.com.ar/?_task=mail&_action=compose)
+    function enviarWebmailDirecto(turnoId) {
+      const turno = allTurnos.find(t => t.id === turnoId);
+      if (!turno) return;
+      const { to, subject, body } = buildConfirmationMessageData(turno);
+      launchRoundcubeCompose(turno.id, to, subject, body);
+    }
+
+    function abrirWebmailDesdeModal() {
+      const turnoId = document.getElementById('previewMsgTurnoId').value;
+      const to = document.getElementById('previewMsgEmail').value.trim();
+      const subject = document.getElementById('previewMsgSubject').value.trim();
+      const body = document.getElementById('previewMsgBody').value;
+      launchRoundcubeCompose(turnoId, to, subject, body);
+      cerrarModalPreviewMensaje();
+    }
+
+    function launchRoundcubeCompose(turnoId, to, subject, body) {
+      // Copiamos también el cuerpo al portapapeles por seguridad
+      copyTextToClipboard(body);
+
+      const url = `https://webmail.argus.com.ar/?_task=mail&_action=compose&_to=${encodeURIComponent(to)}&_subject=${encodeURIComponent(subject)}&_body=${encodeURIComponent(body)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+
+      const turno = allTurnos.find(t => t.id === turnoId);
+      if (turno && turno.estado === 'A Confirmar') {
+        updateTurnoField(turnoId, 'estado', 'Confirmado');
+      }
+      showToast('Abriendo Webmail Argus (el mensaje también quedó copiado en tu portapapeles).', 'success');
+    }
 
     // =========================================================================
     // GESTIÓN DE CÓDIGOS DE PRÁCTICAS (EJ: "185238 DOPPLER VASOS DE CUELLO")
@@ -1213,113 +2063,280 @@
       return str;
     }
 
-    // Parsea una cadena de fecha DD/MM/YYYY o YYYY-MM-DD en { day, month, year }
-    function parseDateParts(dateStr) {
-      if (!dateStr) return null;
-      const clean = normalizeDateDDMMYYYY(dateStr, '');
-      const m = String(clean).trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-      if (!m) return null;
-      const day = parseInt(m[1], 10);
-      const month = parseInt(m[2], 10);
-      const year = parseInt(m[3], 10);
-      if (isNaN(day) || isNaN(month) || isNaN(year) || year < 1900 || year > 2100) return null;
-      return { day, month, year };
-    }
+    // Parsea una fecha (DD/MM/YYYY, YYYY-MM-DD o serial de Excel) y devuelve { day, month, year }
+    function parseDateStringToParts(raw) {
+      if (!raw) return null;
+      if (raw instanceof Date && !isNaN(raw.getTime())) {
+        return {
+          day: raw.getDate(),
+          month: raw.getMonth() + 1,
+          year: raw.getFullYear()
+        };
+      }
+      const str = String(raw).trim();
+      if (!str || str === 'S/D' || str === '-') return null;
 
-    // Calcula la edad exacta en años cumplidos entre la Fecha de Nacimiento y la Fecha del Turno
-    function calcularEdadEnFecha(fechaNacStr, fechaTurnoStr) {
-      const nac = parseDateParts(fechaNacStr);
-      if (!nac) return null;
-
-      let ref = parseDateParts(fechaTurnoStr);
-      if (!ref) {
-        const hoy = new Date();
-        ref = { day: hoy.getDate(), month: hoy.getMonth() + 1, year: hoy.getFullYear() };
+      if (/^\d{5}$/.test(str)) {
+        const serial = Number(str);
+        const utcDays = Math.floor(serial - 25569);
+        const dateObj = new Date(utcDays * 86400 * 1000);
+        return {
+          day: dateObj.getUTCDate(),
+          month: dateObj.getUTCMonth() + 1,
+          year: dateObj.getUTCFullYear()
+        };
       }
 
-      let edad = ref.year - nac.year;
-      if (ref.month < nac.month || (ref.month === nac.month && ref.day < nac.day)) {
-        edad--;
-      }
-      if (edad < 0 || edad > 125) return null;
-      return edad;
-    }
-
-    function cleanPhones(telPart, telCel) {
-      const isValidPhone = (v) => {
-        if (v === undefined || v === null) return false;
-        const s = String(v).trim();
-        if (['-', '--', '---', '0', '1', '11', '00', 's/d', 'sd', 'sin datos', 'no tiene', ''].includes(s.toLowerCase())) {
-          return false;
+      const dmy = str.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})/);
+      if (dmy) {
+        const day = parseInt(dmy[1], 10);
+        const month = parseInt(dmy[2], 10);
+        let year = parseInt(dmy[3], 10);
+        if (dmy[3].length === 2) {
+          year += year > 30 ? 1900 : 2000;
         }
-        const digits = s.replace(/\D/g, '');
-        return digits.length >= 6;
-      };
-      const list = [];
-      if (isValidPhone(telCel)) list.push(String(telCel).trim());
-      if (isValidPhone(telPart)) {
-        const p = String(telPart).trim();
-        if (!list.includes(p)) list.push(p);
+        return { day, month, year };
       }
-      return list.length > 0 ? list.join(' / ') : 'S/D';
+
+      const ymd = str.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/);
+      if (ymd) {
+        return {
+          year: parseInt(ymd[1], 10),
+          month: parseInt(ymd[2], 10),
+          day: parseInt(ymd[3], 10)
+        };
+      }
+      return null;
+    }
+
+    // Calcula la edad exacta en años cumplidos al día del turno (o al día de hoy)
+    function calculateAgeAtDate(birthDateStr, referenceDateStr) {
+      const birth = parseDateStringToParts(birthDateStr);
+      if (!birth || !birth.year || birth.year < 1900) return null;
+
+      let ref = parseDateStringToParts(referenceDateStr);
+      if (!ref || !ref.year) {
+        const now = new Date();
+        ref = { day: now.getDate(), month: now.getMonth() + 1, year: now.getFullYear() };
+      }
+
+      let age = ref.year - birth.year;
+      if (ref.month < birth.month || (ref.month === birth.month && ref.day < birth.day)) {
+        age--;
+      }
+      if (age < 0 || age > 125) return null;
+      return age;
+    }
+
+    function cleanPhones(particular, celular) {
+      const invalid = new Set(['', '-', '--', '0', '1', '11', 'nan', 'none', 'null', 'undefined', 's/d']);
+      const p = String(particular ?? '').trim();
+      const c = String(celular ?? '').trim();
+      const phones = [];
+      if (!invalid.has(c.toLowerCase())) phones.push(c);
+      if (!invalid.has(p.toLowerCase()) && p !== c) phones.push(p);
+      if (phones.length === 0) return 'S/D';
+      return phones.join(' / ');
     }
 
     function normalizeTurnoRecord(item, index) {
-      const rawPhone = String(item.telefono || '').trim();
-      const cleanPhone = ['-', '--', '---', '0', '1', '11', '00', 's/d', 'sd', ''].includes(rawPhone.toLowerCase())
-        ? 'S/D'
-        : rawPhone;
+      const rawPracticas = Array.isArray(item.practicas) && item.practicas.length > 0
+        ? item.practicas
+        : ['PRÁCTICA ASIGNADA'];
+      const practicasConCodigo = rawPracticas.map(p => formatPracticeWithCode(p, item.codigoPractica || ''));
 
-      const validEstados = ['A Confirmar', 'Confirmado', 'Cancelado'];
-      const estado = validEstados.includes(item.estado) ? item.estado : 'A Confirmar';
-      const { horaDesde, horaHasta } = parseTimeRange(item.horaDesde || '09:00', item.horaHasta || '');
-
-      let dniStr = String(item.dni || 'S/D').trim();
-      if (dniStr && /^\d{6,9}$/.test(dniStr)) {
-        dniStr = `DNI ${dniStr}`;
-      }
-
-      const fechaNorm = normalizeDateDDMMYYYY(item.fecha, '');
-      const rawNac = String(item.fechaNacimiento || '').trim();
-      const fechaNacimiento = (rawNac && rawNac !== '-' && rawNac.toLowerCase() !== 's/d')
-        ? normalizeDateDDMMYYYY(rawNac, '')
+      const fechaTurnoNorm = normalizeDateDDMMYYYY(item.fecha, '02/11/2026');
+      const fechaNacNorm = item.fechaNacimiento
+        ? normalizeDateDDMMYYYY(item.fechaNacimiento, '')
         : '';
-      const edadCalculada = item.edad !== undefined && item.edad !== null && item.edad !== ''
-        ? Number(item.edad)
-        : calcularEdadEnFecha(fechaNacimiento, fechaNorm);
+      const edadCalculada = (item.edad !== undefined && item.edad !== null && item.edad !== '')
+        ? item.edad
+        : calculateAgeAtDate(fechaNacNorm, fechaTurnoNorm);
 
       return {
+        ...item,
         id: item.id || `turno-${index + 1}-${Date.now()}`,
-        fecha: fechaNorm,
-        horaDesde,
-        horaHasta,
-        paciente: String(item.paciente || 'SIN NOMBRE').trim(),
-        dni: dniStr || 'S/D',
-        fechaNacimiento,
-        edad: (edadCalculada !== null && !isNaN(edadCalculada)) ? edadCalculada : null,
+        fecha: fechaTurnoNorm,
+        horaDesde: formatTimeHHMM(item.horaDesde) || '09:00',
+        horaHasta: formatTimeHHMM(item.horaHasta) || formatTimeHHMM(item.horaDesde) || '09:10',
+        paciente: String(item.paciente || '').trim(),
+        dni: String(item.dni || 'S/D').trim(),
+        fechaNacimiento: fechaNacNorm,
+        edad: edadCalculada,
         entidad: String(item.entidad || 'PARTICULAR').trim(),
         medico: String(item.medico || 'SIN PROFESIONAL').trim(),
-        practicas: Array.isArray(item.practicas) && item.practicas.length > 0
-          ? item.practicas.map(p => formatPracticeWithCode(p, '')).filter(Boolean)
-          : [formatPracticeWithCode(item.practicas || 'PRÁCTICA', '')],
-        cantidad: Number(item.cantidad) || (Array.isArray(item.practicas) ? item.practicas.length : 1),
+        practicas: practicasConCodigo,
+        cantidad: Number(item.cantidad) || practicasConCodigo.length,
         email: String(item.email || '').trim(),
-        telefono: cleanPhone,
+        telefono: String(item.telefono || 'S/D').trim(),
         observaciones: String(item.observaciones || '').trim(),
         usuarioReserva: String(item.usuarioReserva || '').trim(),
-        estado
+        estado: item.estado || 'A Confirmar',
+        requiereAutorizacion: Boolean(item.requiereAutorizacion),
+        esSimultaneo: false
       };
     }
 
     function detectSameSlot() {
-      const slotMap = {};
+      const counts = {};
       allTurnos.forEach(t => {
         const key = `${t.fecha}_${t.horaDesde}`;
-        slotMap[key] = (slotMap[key] || 0) + 1;
+        counts[key] = (counts[key] || 0) + 1;
       });
       allTurnos.forEach(t => {
-        t.esSimultaneo = slotMap[`${t.fecha}_${t.horaDesde}`] > 1;
+        const key = `${t.fecha}_${t.horaDesde}`;
+        t.esSimultaneo = counts[key] > 1;
       });
+    }
+
+    // Busca la preparación correspondiente a una práctica (con código o nombre) y adapta las horas de ayuno según la edad
+    function getPreparationForPractice(practicaConCodigo, edadPaciente) {
+      if (!practicaConCodigo) return 'Sin preparación específica registrada.';
+      const str = String(practicaConCodigo).trim().toUpperCase();
+      let rawPrep = '';
+
+      // 1. Extraer código al principio (ej: "180112 ECOGRAFIA COMPLETA DE ABDOMEN" -> código "180112", nombre "ECOGRAFIA COMPLETA DE ABDOMEN")
+      const match = str.match(/^(\d{4,7}|COMBO(?:\/\d+)?)\s+(.+)$/i);
+      if (match) {
+        const code = cleanPracticeCode(match[1]);
+        const name = match[2].trim();
+        if (preparationsMap[code]) rawPrep = preparationsMap[code];
+        else if (preparationsMap[ match[1].toUpperCase() ]) rawPrep = preparationsMap[ match[1].toUpperCase() ];
+        else if (preparationsMap[name]) rawPrep = preparationsMap[name];
+      }
+
+      // 2. Buscar coincidencia directa o normalizada
+      if (!rawPrep && preparationsMap[str]) {
+        rawPrep = preparationsMap[str];
+      }
+      if (!rawPrep) {
+        const normStr = normalizeText(str);
+        for (const [k, val] of Object.entries(preparationsMap)) {
+          if (normalizeText(k) === normStr) {
+            rawPrep = val;
+            break;
+          }
+        }
+      }
+
+      // 2b. Si es una Resonancia (RM / RESONANCIA) o Tomografía (TC / TOMOGRAFIA) general sin código específico en el mapa
+      if (!rawPrep) {
+        if (/\b(RM|RMN|RESONANCIA)\b/i.test(str)) {
+          rawPrep = preparationsMap["RESONANCIA GENERAL"];
+        } else if (/\b(TC|TAC|TOMOGRAFIA)\b/i.test(str)) {
+          rawPrep = preparationsMap["TOMOGRAFIA GENERAL"];
+        }
+      }
+
+      if (!rawPrep) {
+        if (isAbdominalFastingStudy(str)) {
+          rawPrep = '• Ayuno: Concurrir con {AYUNO_EDAD} de ayuno previo al estudio.\n• Medicación: No suspender la medicación habitual.';
+        } else {
+          return 'Confirmar indicaciones específicas con recepción. Traer DNI, orden médica y estudios previos.';
+        }
+      }
+
+      // 3. Reemplazar {AYUNO_EDAD} o adaptar las horas de ayuno si es estudio abdominal
+      const horasSegunEdad = getFastingHoursTextByAge(edadPaciente);
+      let finalPrep = rawPrep.replace(/\{AYUNO_EDAD\}/gi, horasSegunEdad);
+
+      if (isAbdominalFastingStudy(str) && !/\{AYUNO_EDAD\}/i.test(rawPrep)) {
+        finalPrep = finalPrep.replace(/\b\d+\s*(horas|hs)\s+de\s+ayuno\b/gi, `${horasSegunEdad} de ayuno`);
+      }
+
+      return finalPrep;
+    }
+
+    // Obtiene la nota/alerta interna para el operador administrativo (si el código la tiene)
+    function getOperatorNoteForPractice(practicaConCodigo) {
+      const str = String(practicaConCodigo || '').trim().toUpperCase();
+      const match = str.match(/^(\d{4,7}|COMBO(?:\/\d+)?)\s+(.+)$/i);
+      if (match) {
+        const code = cleanPracticeCode(match[1]);
+        if (operatorNotesMap[code]) return operatorNotesMap[code];
+      }
+      if (operatorNotesMap[str]) return operatorNotesMap[str];
+      if (/\b(TC|TAC|TOMOGRAFIA)\b/i.test(str) && operatorNotesMap["TOMOGRAFIA GENERAL"]) {
+        return operatorNotesMap["TOMOGRAFIA GENERAL"];
+      }
+      return '';
+    }
+
+    // Construye el asunto y cuerpo del mensaje de confirmación usando la plantilla configurable + edad + autorización previa
+    function buildConfirmationMessageData(turno) {
+      const filial = (document.getElementById('customPdfFilial')?.value || 'Sede Maschwitz').trim();
+      const medicoFormatted = formatMedicoDisplay(turno.medico);
+      const edadStr = (turno.edad !== null && turno.edad !== undefined) ? `${turno.edad} años` : 'S/D';
+
+      const estudiosLineas = (turno.practicas || []).map(p => {
+        const prep = getPreparationForPractice(p, turno.edad);
+        const indentedPrep = prep.split('\n').map(l => `   ${l}`).join('\n');
+        return `▪ ${p}:\n${indentedPrep}`;
+      }).join('\n\n');
+
+      const operatorAlerts = (turno.practicas || [])
+        .map(p => getOperatorNoteForPractice(p))
+        .filter(Boolean);
+
+      const bloqueAutorizacion = turno.requiereAutorizacion
+        ? `\nIMPORTANTE - AUTORIZACIÓN PREVIA:\n${messageTemplateConfig.authText}\n`
+        : '';
+
+      const replaceVars = (templateStr) => {
+        return String(templateStr || '')
+          .replace(/\{PACIENTE\}/g, turno.paciente || '')
+          .replace(/\{FECHA\}/g, turno.fecha || '')
+          .replace(/\{HORA\}/g, turno.horaDesde || '')
+          .replace(/\{SEDE\}/g, filial)
+          .replace(/\{PROFESIONAL\}/g, medicoFormatted)
+          .replace(/\{ENTIDAD\}/g, turno.entidad || '')
+          .replace(/\{EDAD\}/g, edadStr)
+          .replace(/\{ESTUDIOS_Y_PREPARACIONES\}/g, estudiosLineas)
+          .replace(/\{AUTORIZACION_PREVIA\}/g, bloqueAutorizacion);
+      };
+
+      const subject = replaceVars(messageTemplateConfig.subject);
+      let body = replaceVars(messageTemplateConfig.body);
+
+      if (turno.requiereAutorizacion && !messageTemplateConfig.body.includes('{AUTORIZACION_PREVIA}')) {
+        body += `\n\n${messageTemplateConfig.authText}`;
+      }
+
+      body = body.replace(/\n{3,}/g, '\n\n').trim();
+
+      return {
+        to: (turno.email || '').trim(),
+        subject,
+        body,
+        operatorAlerts: [...new Set(operatorAlerts)]
+      };
+    }
+    // Acción 2: Abrir modal de confirmación / Webmail Roundcube
+    function abrirModalMensajeTurno(turnoId) {
+      const turno = allTurnos.find(t => t.id === turnoId);
+      if (!turno) return;
+      const { to, subject, body, operatorAlerts } = buildConfirmationMessageData(turno);
+
+      document.getElementById('previewMsgTurnoId').value = turno.id;
+      document.getElementById('previewMsgEmail').value = to;
+      document.getElementById('previewMsgSubject').value = subject;
+      document.getElementById('previewMsgBody').value = body;
+      const authCheck = document.getElementById('previewMsgAuthCheck');
+      if (authCheck) authCheck.checked = Boolean(turno.requiereAutorizacion);
+
+      const alertBox = document.getElementById('previewMsgOperatorAlert');
+      if (alertBox) {
+        if (operatorAlerts && operatorAlerts.length > 0) {
+          alertBox.innerHTML = `<i class="fa-solid fa-triangle-exclamation mr-1"></i><strong>RECORDATORIO PARA EL OPERADOR (No se envía al paciente):</strong><br>${operatorAlerts.map(a => escapeHtml(a)).join('<br>')}`;
+          alertBox.classList.remove('hidden');
+        } else {
+          alertBox.classList.add('hidden');
+        }
+      }
+
+      const modal = document.getElementById('modalPreviewMensaje');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
 
     // =========================================================================
@@ -1593,7 +2610,6 @@
         }
 
         const st = getEstadoStyle(t.estado);
-        const waUrl = buildWhatsAppUrl(t);
         const edadDisplay = (t.edad !== null && t.edad !== undefined)
           ? `<div class="font-bold text-slate-900">${t.edad} años</div>`
           : `<div class="font-mono text-xs text-slate-400">S/D</div>`;
@@ -1617,48 +2633,91 @@
                 <span class="font-mono text-xs text-slate-600">${escapeHtml(t.dni)}</span>
                 <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${getEntidadBadge(t.entidad)}">${escapeHtml(t.entidad)}</span>
               </div>
+              ${t.email ? `<div class="text-[11px] font-mono text-sky-700 mt-1 truncate max-w-[210px]" title="${escapeHtml(t.email)}"><i class="fa-regular fa-envelope mr-1"></i>${escapeHtml(t.email)}</div>` : ''}
             </td>
 
             <!-- Edad / Fecha de Nacimiento -->
-            <td class="py-3 px-3.5 align-top whitespace-nowrap">
+            <td class="py-3 px-3 align-top whitespace-nowrap">
               ${edadDisplay}
               ${fnacDisplay}
             </td>
 
-            <!-- Teléfono -->
-            <td class="py-3 px-3.5 align-top">
-              <div class="flex items-center gap-1.5">
+            <!-- Teléfono + Tilde Autorización Previa + Botones Copiar Mensaje y Webmail Argus -->
+            <td class="py-3 px-3 align-top">
+              <div class="flex flex-col gap-1.5 w-56">
                 <input
                   type="text"
                   value="${escapeHtml(t.telefono)}"
                   onchange="updateTurnoField('${t.id}', 'telefono', this.value)"
-                  class="w-32 font-mono text-xs px-2 py-1 rounded border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500"
+                  class="w-full font-mono text-xs px-2.5 py-1 rounded-md border border-slate-200 bg-slate-50 focus:bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-sky-500"
                   title="Editar teléfono"
                 />
-                ${waUrl ? `
-                  <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                     onclick="if('${t.estado}'==='A Confirmar') updateTurnoField('${t.id}', 'estado', 'Confirmado')"
-                     class="w-7 h-7 rounded bg-emerald-600 hover:bg-emerald-500 text-white flex items-center justify-center shrink-0 transition"
-                     title="Enviar WhatsApp de confirmación">
-                    <i class="fa-brands fa-whatsapp text-sm"></i>
-                  </a>
-                ` : ''}
+                <!-- Tilde para sumar pedido de Autorización Previa al mensaje -->
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border ${t.requiereAutorizacion ? 'bg-amber-100 border-amber-400 text-amber-950 font-bold' : 'bg-slate-50 border-slate-200 text-slate-600'} text-[11px] cursor-pointer select-none transition">
+                  <input
+                    type="checkbox"
+                    ${t.requiereAutorizacion ? 'checked' : ''}
+                    onchange="toggleAutorizacionTurno('${t.id}', this.checked)"
+                    class="w-3.5 h-3.5 accent-amber-600 rounded cursor-pointer shrink-0"
+                  />
+                  <span class="truncate">${t.requiereAutorizacion ? '✓ Pidiendo *AUTORIZACIÓN*' : 'Pedir *AUTORIZACIÓN*'}</span>
+                </label>
+                <div class="flex items-center gap-1">
+                  <button
+                    type="button"
+                    onclick="copiarMensajeTurno('${t.id}')"
+                    class="flex-1 bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-semibold px-2 py-1.5 rounded-md transition inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                    title="Copiar mensaje de confirmación con fecha, hora, sede y preparación">
+                    <i class="fa-regular fa-copy"></i>
+                    <span>Copiar</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="enviarWebmailDirecto('${t.id}')"
+                    class="flex-1 bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-semibold px-2 py-1.5 rounded-md transition inline-flex items-center justify-center gap-1 whitespace-nowrap"
+                    title="Abrir Webmail de Argus (Roundcube) con el correo y preparación listos">
+                    <i class="fa-solid fa-paper-plane"></i>
+                    <span>Webmail</span>
+                  </button>
+                  <button
+                    type="button"
+                    onclick="abrirModalMensajeTurno('${t.id}')"
+                    class="bg-slate-200 hover:bg-slate-300 text-slate-700 text-[11px] font-semibold px-2.5 py-1.5 rounded-md transition shrink-0"
+                    title="Previsualizar el mensaje completo con la preparación y alertas antes de enviarlo">
+                    <i class="fa-solid fa-eye"></i>
+                  </button>
+                </div>
               </div>
             </td>
 
-            <!-- Prácticas Asignadas -->
-            <td class="py-3 px-3.5 align-top">
-              <ul class="space-y-1">
-                ${(t.practicas || []).map(p => `
-                  <li class="text-xs font-medium text-slate-800 bg-slate-100 px-2 py-0.5 rounded border border-slate-200/80">
-                    ${escapeHtml(p)}
-                  </li>
-                `).join('')}
-              </ul>
+            <!-- Prácticas Asignadas (Vista compacta sin el texto de preparación; la preparación va directo al mensaje) -->
+            <td class="py-3 px-3 align-top">
+              <div class="flex flex-col gap-1.5">
+                ${(t.practicas || []).map(p => {
+                  const opNote = getOperatorNoteForPractice(p);
+                  const matchCode = String(p).match(/^(\d{4,7}|COMBO(?:\/\d+)?)\s+(.+)$/i);
+                  const codeBadge = matchCode ? matchCode[1] : '';
+                  const nameText = matchCode ? matchCode[2] : p;
+                  return `
+                  <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 text-xs">
+                    <div class="flex items-center gap-1.5 min-w-0">
+                      ${codeBadge ? `<span class="font-mono font-bold text-[11px] bg-slate-200/80 text-slate-800 px-1.5 py-0.5 rounded shrink-0">${escapeHtml(codeBadge)}</span>` : ''}
+                      <span class="font-semibold text-slate-800 leading-tight">${escapeHtml(nameText)}</span>
+                    </div>
+                    ${opNote ? `
+                      <span class="shrink-0 inline-flex items-center gap-1 bg-amber-100 text-amber-900 border border-amber-300 px-1.5 py-0.5 rounded text-[10px] font-bold cursor-help" title="${escapeHtml(opNote)}">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+                        <span>Nota</span>
+                      </span>
+                    ` : ''}
+                  </div>
+                  `;
+                }).join('')}
+              </div>
             </td>
 
             <!-- Observaciones Editables -->
-            <td class="py-3 px-3.5 align-top">
+            <td class="py-3 px-3 align-top">
               <textarea
                 rows="2"
                 onchange="updateTurnoField('${t.id}', 'observaciones', this.value)"
@@ -1668,10 +2727,10 @@
             </td>
 
             <!-- Estado del Turno -->
-            <td class="py-3 px-3.5 align-top text-center">
+            <td class="py-3 px-3 align-top text-center">
               <select
                 onchange="updateTurnoField('${t.id}', 'estado', this.value)"
-                class="w-full px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none ${st.select}">
+                class="min-w-[125px] w-full px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer focus:outline-none ${st.select}">
                 <option value="A Confirmar" ${t.estado === 'A Confirmar' ? 'selected' : ''}>A Confirmar</option>
                 <option value="Confirmado" ${t.estado === 'Confirmado' ? 'selected' : ''}>Confirmado</option>
                 <option value="Cancelado" ${t.estado === 'Cancelado' ? 'selected' : ''}>Cancelado</option>
