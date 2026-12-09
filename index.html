@@ -75,18 +75,6 @@
       border-top: 2px dashed #000000 !important;
       border-bottom: 2px dashed #000000 !important;
     }
-    /* Animación sutil para la monedita secreta de Pac-Man */
-    @keyframes coinGlow {
-      0%, 100% { transform: scale(1); filter: drop-shadow(0 0 2px rgba(250, 204, 21, 0.45)); }
-      50% { transform: scale(1.08); filter: drop-shadow(0 0 6px rgba(250, 204, 21, 0.85)); }
-    }
-    .secret-coin-btn {
-      transition: transform 0.25s ease, opacity 0.25s ease;
-    }
-    .secret-coin-btn:hover {
-      animation: coinGlow 0.9s infinite ease-in-out;
-      opacity: 1 !important;
-    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -484,120 +472,6 @@
     </div>
   </div>
 
-  <!-- MODAL SECRETO: PAC-MAN ARCADE CON RANKING DE PUNTAJES (SE CIERRA CON ESC) -->
-  <div id="modalPacman" class="fixed inset-0 bg-slate-950/85 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
-    <div class="bg-[#070b14] text-white rounded-2xl shadow-2xl border-2 border-blue-500/70 max-w-3xl w-full overflow-hidden flex flex-col max-h-[95vh]">
-      <!-- Barra superior estilo Arcade -->
-      <div class="bg-gradient-to-r from-[#0d1630] via-[#111c3d] to-[#0d1630] px-4 py-2.5 border-b border-blue-500/40 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-full bg-yellow-400 text-slate-950 flex items-center justify-center shadow shadow-yellow-400/40">
-            <svg viewBox="0 0 24 24" class="w-5 h-5 fill-current"><path d="M12 2a10 10 0 1 0 7.07 17.07L12 12l7.07-7.07A9.96 9.96 0 0 0 12 2z"/></svg>
-          </span>
-          <div>
-            <h3 class="text-sm font-extrabold tracking-widest uppercase text-yellow-300 font-mono">ARGUS-MAN ARCADE</h3>
-            <p class="text-[10px] text-blue-300 font-mono">Flechas / WASD para mover • P para pausar • <strong class="text-rose-300">ESC cierra al instante</strong></p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btnPacSound" onclick="togglePacmanSound()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono text-amber-300 transition" title="Activar / silenciar sonido retro">
-            <i class="fa-solid fa-volume-high mr-1"></i>SFX
-          </button>
-          <button type="button" onclick="togglePacmanPause()" id="btnPacPause" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono text-sky-300 transition">
-            <i class="fa-solid fa-pause mr-1"></i>Pausa
-          </button>
-          <button type="button" onclick="cerrarModalPacman()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shadow transition">
-            Volver (ESC)
-          </button>
-        </div>
-      </div>
-
-      <!-- Cuerpo: Canvas de Pac-Man + Panel de Puntaje y Ranking -->
-      <div class="p-3 sm:p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <!-- Columna del Juego -->
-        <div class="md:col-span-7 flex flex-col items-center">
-          <!-- HUD superior del juego -->
-          <div class="w-full max-w-[380px] flex items-center justify-between bg-[#0c1326] border border-blue-500/30 rounded-lg px-3 py-1.5 mb-2 font-mono text-xs">
-            <div>
-              <span class="text-slate-400 text-[10px] block">PUNTAJE</span>
-              <strong id="pacScore" class="text-yellow-300 text-sm">0</strong>
-            </div>
-            <div class="text-center">
-              <span class="text-slate-400 text-[10px] block">NIVEL</span>
-              <strong id="pacLevel" class="text-cyan-300 text-sm">1</strong>
-            </div>
-            <div class="text-right">
-              <span class="text-slate-400 text-[10px] block">VIDAS</span>
-              <div id="pacLives" class="flex items-center justify-end gap-1 mt-0.5 text-yellow-400"></div>
-            </div>
-          </div>
-
-          <!-- Contenedor del Canvas con Overlay de Inicio / Game Over / Pausa -->
-          <div id="pacCanvasWrap" class="relative w-full max-w-[380px] aspect-[19/21] bg-black rounded-xl border-2 border-blue-600/80 shadow-[0_0_24px_rgba(37,99,235,0.35)] overflow-hidden">
-            <canvas id="pacmanCanvas" class="w-full h-full block"></canvas>
-
-            <!-- Overlay central -->
-            <div id="pacOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center">
-              <div id="pacOverlayTitle" class="text-xl font-extrabold font-mono text-yellow-300 tracking-wider mb-1">¿LISTO PARA JUGAR?</div>
-              <p id="pacOverlaySub" class="text-xs text-blue-200 mb-3 max-w-xs">Comé todos los puntos y esquivá a los fantasmas. Los puntos grandes te permiten comértelos.</p>
-
-              <!-- Formulario de guardado de puntaje (solo visible en Game Over) -->
-              <form id="pacSaveScoreForm" onsubmit="savePacmanScore(event)" class="hidden w-full max-w-[240px] bg-slate-900 border border-yellow-400/50 rounded-xl p-3 mb-3 space-y-2">
-                <p class="text-[11px] font-mono text-yellow-300 font-bold">¡GUARDÁ TU PUNTAJE EN EL RANKING!</p>
-                <input id="pacPlayerName" type="text" maxlength="14" required placeholder="Tu nombre o apodo..." class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-600 text-xs font-mono uppercase text-white text-center focus:outline-none focus:border-yellow-400" />
-                <button type="submit" class="w-full bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-xs py-1.5 rounded-lg transition">
-                  Guardar en Top Puntajes
-                </button>
-              </form>
-
-              <button type="button" id="btnPacStart" onclick="startNewPacmanGame()" class="bg-gradient-to-b from-yellow-400 to-amber-500 hover:from-yellow-300 hover:to-amber-400 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-2 rounded-xl shadow-lg shadow-amber-500/30 transition uppercase tracking-wide">
-                <i class="fa-solid fa-play mr-1.5"></i>Jugar Ahora
-              </button>
-            </div>
-          </div>
-
-          <!-- Controles táctiles para celular / tablet (o clic con mouse) -->
-          <div class="mt-2.5 grid grid-cols-3 gap-1.5 w-36 select-none">
-            <div></div>
-            <button type="button" onclick="setPacmanInputDir(0, -1)" class="h-9 rounded-lg bg-slate-800 hover:bg-blue-700 active:bg-blue-600 border border-slate-600 flex items-center justify-center text-sm"><i class="fa-solid fa-arrow-up"></i></button>
-            <div></div>
-            <button type="button" onclick="setPacmanInputDir(-1, 0)" class="h-9 rounded-lg bg-slate-800 hover:bg-blue-700 active:bg-blue-600 border border-slate-600 flex items-center justify-center text-sm"><i class="fa-solid fa-arrow-left"></i></button>
-            <button type="button" onclick="setPacmanInputDir(0, 1)" class="h-9 rounded-lg bg-slate-800 hover:bg-blue-700 active:bg-blue-600 border border-slate-600 flex items-center justify-center text-sm"><i class="fa-solid fa-arrow-down"></i></button>
-            <button type="button" onclick="setPacmanInputDir(1, 0)" class="h-9 rounded-lg bg-slate-800 hover:bg-blue-700 active:bg-blue-600 border border-slate-600 flex items-center justify-center text-sm"><i class="fa-solid fa-arrow-right"></i></button>
-          </div>
-        </div>
-
-        <!-- Columna del Ranking y Reglas -->
-        <div class="md:col-span-5 space-y-3">
-          <div class="bg-[#0c1326] border border-yellow-400/40 rounded-xl p-3">
-            <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
-              <h4 class="font-mono text-xs font-extrabold text-yellow-300 uppercase flex items-center gap-1.5">
-                <i class="fa-solid fa-trophy"></i>
-                <span>Ranking Recepción (Top 8)</span>
-              </h4>
-              <button type="button" onclick="clearPacmanScores()" class="text-[10px] text-slate-400 hover:text-rose-400 font-mono" title="Reiniciar tabla de puntajes">
-                Reset
-              </button>
-            </div>
-            <div id="pacLeaderboardList" class="space-y-1 font-mono text-xs">
-              <!-- Renderizado por JS -->
-            </div>
-          </div>
-
-          <div class="bg-[#0c1326] border border-blue-500/30 rounded-xl p-3 text-[11px] text-slate-300 space-y-1.5">
-            <div class="font-bold text-cyan-300 font-mono uppercase">Puntuación Arcade</div>
-            <div class="flex justify-between"><span>• Punto normal</span><span class="font-mono text-yellow-300">+10 pts</span></div>
-            <div class="flex justify-between"><span>• Bola de poder (asusta fantasmas)</span><span class="font-mono text-yellow-300">+50 pts</span></div>
-            <div class="flex justify-between"><span>• Comer fantasma (combo)</span><span class="font-mono text-cyan-300">200 / 400 / 800 / 1600</span></div>
-            <div class="flex justify-between"><span>• Bonus cereza</span><span class="font-mono text-rose-300">+150 pts</span></div>
-            <div class="pt-1.5 mt-1 border-t border-slate-800 text-[10px] text-slate-400">
-              <i class="fa-solid fa-shield-halved text-emerald-400 mr-1"></i>Tip de oficina: tocá <strong class="text-white">ESC</strong> en cualquier momento para ocultar el juego y volver a la agenda al instante.
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <!-- 1. ENCABEZADO MINIMALISTA Y DIRECTO -->
   <header class="bg-argus-900 text-white border-b border-argus-800 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -609,14 +483,6 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">ARGUS DIAGNÓSTICO MÉDICO S.A.</h1>
-            <!-- Monedita secreta discreta para abrir Pac-Man -->
-            <button
-              type="button"
-              onclick="abrirModalPacman()"
-              class="secret-coin-btn opacity-75 w-5 h-5 rounded-full bg-gradient-to-br from-yellow-300 via-amber-400 to-yellow-600 border border-yellow-200 text-amber-950 flex items-center justify-center shadow-xs cursor-pointer"
-              title="1 Crédito — Mini Pac-Man">
-              <span class="text-[10px] font-black leading-none font-mono">$</span>
-            </button>
           </div>
           <p class="text-xs text-slate-300">
             Control de Turnos y Generador de Planilla PDF — <span class="text-sky-300 font-medium">Sede Maschwitz</span>
@@ -918,21 +784,25 @@
                 <option value="">Sin especificar motivo</option>
                 <option value="__custom__">Escribir otro motivo...</option>
               </select>
-              <input id="inputMotivoReasignarCustom" type="text" oninput="onMotivoChange('reasignar')" placeholder="Ej: por demora en el servicio..." class="hidden bg-white border border-amber-400 rounded-md px-2.5 py-1 text-xs text-slate-900 w-52 focus:outline-none focus:ring-1 focus:ring-amber-500" />
+              <input id="inputMotivoReasignarCustom" type="text" oninput="onMotivoChange('reasignar')" placeholder="Ej: por inconveniente técnico..." class="hidden bg-white border border-amber-400 rounded-md px-2.5 py-1 text-xs text-slate-900 w-52 focus:outline-none focus:ring-1 focus:ring-amber-500" />
             </div>
           </div>
 
-          <!-- Opciones de Nueva Fecha Global + Atajo +7 días (visible solo si es "Con nueva fecha y hora") -->
+          <!-- Opciones de Nueva Fecha Global + Cambio de Profesional Opcional + Atajo +7 días (visible solo si es "Con nueva fecha y hora") -->
           <div id="panelReasigFechaGlobal" class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-amber-200/80">
             <div class="flex flex-wrap items-center gap-2">
-              <label for="inputReasigFechaGlobal" class="font-bold text-amber-950">Nueva Fecha general:</label>
+              <label for="inputReasigFechaGlobal" class="font-bold text-amber-950">Nueva Fecha:</label>
               <input id="inputReasigFechaGlobal" type="text" oninput="onReasignarFechaGlobalChange(this.value)" placeholder="DD/MM/AAAA" class="bg-white border border-amber-300 rounded-md px-2.5 py-1 font-mono font-bold text-slate-900 w-28 focus:outline-none focus:ring-1 focus:ring-amber-500" />
               <button type="button" onclick="aplicarMas7DiasVisible()" class="bg-amber-600 hover:bg-amber-500 text-white font-bold px-2.5 py-1 rounded-md shadow-2xs transition flex items-center gap-1" title="Pasa todos los turnos visibles a la semana siguiente (+7 días) manteniendo su mismo horario">
                 <i class="fa-solid fa-forward"></i>
-                <span>+7 días (Misma hora)</span>
+                <span>+7 días</span>
               </button>
+              <span class="text-amber-300 hidden sm:inline">|</span>
+              <label for="inputReasigMedicoGlobal" class="font-bold text-amber-950">Nuevo Prof. / Equipo:</label>
+              <input id="inputReasigMedicoGlobal" type="text" list="listaProfesionalesDatalist" oninput="onReasignarMedicoGlobalChange(this.value)" placeholder="Opcional (mismo)" class="bg-white border border-amber-300 rounded-md px-2.5 py-1 text-xs font-semibold text-slate-900 uppercase w-44 focus:outline-none focus:ring-1 focus:ring-amber-500" title="Dejalo vacío para mantener el mismo profesional/equipo, o escribí otro (ej: DR. VIRGOLINI)" />
+              <datalist id="listaProfesionalesDatalist"></datalist>
               <button type="button" onclick="limpiarFechasReasignacion()" class="text-[11px] font-semibold text-amber-800 hover:text-rose-700 hover:underline px-1.5">
-                Limpiar fechas
+                Limpiar
               </button>
             </div>
 
@@ -1128,6 +998,7 @@
     let currentMessageMode = 'confirmar';
     let reasignarSubMode = 'con_horario'; // 'con_horario' | 'a_coordinar'
     let reasignarFechaGlobal = '';
+    let reasignarMedicoGlobal = '';
     let reasignarIncluirPrep = true;
     let reasignarMotivoPreset = 'por reorganización de agenda';
     let reasignarMotivoCustom = '';
@@ -2106,6 +1977,11 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       renderTurnosTable();
     }
 
+    function onReasignarMedicoGlobalChange(val) {
+      reasignarMedicoGlobal = val.trim().toUpperCase();
+      renderTurnosTable();
+    }
+
     function aplicarMas7DiasVisible() {
       if (filteredTurnos.length === 0) {
         showToast('No hay turnos cargados para desplazar +7 días.', 'error');
@@ -2130,20 +2006,26 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
 
     function limpiarFechasReasignacion() {
       reasignarFechaGlobal = '';
+      reasignarMedicoGlobal = '';
       const gIn = document.getElementById('inputReasigFechaGlobal');
       if (gIn) gIn.value = '';
+      const mIn = document.getElementById('inputReasigMedicoGlobal');
+      if (mIn) mIn.value = '';
       allTurnos.forEach(t => {
         t.nuevaFecha = '';
         t.nuevaHora = '';
+        t.nuevoMedico = '';
       });
       filteredTurnos.forEach(t => {
         t.nuevaFecha = '';
         t.nuevaHora = '';
+        t.nuevoMedico = '';
       });
       displayRowsWithGaps.forEach(t => {
         if (!t.isGap) {
           t.nuevaFecha = '';
           t.nuevaHora = '';
+          t.nuevoMedico = '';
         }
       });
       renderTurnosTable();
@@ -2162,10 +2044,70 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     // =========================================================================
     // ARMADO DE MENSAJE AUTOMÁTICO (CONFIRMAR / REASIGNAR / ANULAR) Y WEBMAIL
     // =========================================================================
+    function inferEquipmentNameFromPractices(practicas) {
+      const combined = normalizeText((practicas || []).map(p => `${p.codigo || ''} ${p.nombre || ''}`).join(' '));
+      if (/\brm\b|resonanc|\b34106\d|\b34107\d|\b34109\d|\b3430\d\d|\b3431\d\d|\b345096/.test(combined)) {
+        return 'Servicio de Resonancia Magnética';
+      }
+      if (/\btc\b|tomograf|angiotomograf|enterotc|urotc|artrotomograf|\b34100\d|\b34101\d|\b34102\d|\b34103\d|\b34104\d|\b34105\d|\b341380/.test(combined)) {
+        return 'Servicio de Tomografía Computada';
+      }
+      if (/\bdmo\b|densitometr|\b2605\d\d|\b200560/.test(combined)) {
+        return 'Servicio de Densitometría Ósea';
+      }
+      if (/mamograf|eklund|\b3406\d\d/.test(combined)) {
+        return 'Servicio de Mamografía';
+      }
+      if (/\brx\b|radiograf|radiolog|espinograma|panoramic|pantomograf|teleradiograf|cone beam|\b3402\d\d|\b3403\d\d|\b3404\d\d|\b3405\d\d/.test(combined)) {
+        return 'Servicio de Radiología';
+      }
+      if (/ecograf|doppler|\b1801\d\d|\b1852\d\d/.test(combined)) {
+        return 'Servicio de Ecografía';
+      }
+      return 'Equipo de Diagnóstico por Imágenes';
+    }
+
+    function resolveProfesionalOEquipo(turno, customMedicoOverride = '') {
+      const overrideVal = String(customMedicoOverride || '').trim();
+      const baseMedico = overrideVal || String(turno.medico || '').trim() || String(document.getElementById('customPdfMedico')?.value || '').trim();
+      const norm = normalizeText(baseMedico);
+
+      const isGenericOrEmpty = !norm ||
+        norm === 'sin profesional' ||
+        norm === 'profesional asignado' ||
+        norm === 'sin especificar' ||
+        norm === 'sin medico' ||
+        norm === 'no especificado' ||
+        norm === 'no asignado' ||
+        norm === 'a designar' ||
+        norm === 'generico' ||
+        norm === 's/d';
+
+      if (isGenericOrEmpty) {
+        return {
+          nombre: inferEquipmentNameFromPractices(turno.practicas),
+          esEquipo: true
+        };
+      }
+
+      const looksLikeEquipment =
+        /\b(rm|tc|rx|dmo)\b/.test(norm) ||
+        /(resonador|resonanc|tomograf|densitometr|mamograf|radiolog|rayos|equipo|sala\b|servicio|ecograf|cone beam|panoramic|holter|mapa|ergometr|laboratorio)/.test(norm);
+
+      return {
+        nombre: baseMedico,
+        esEquipo: looksLikeEquipment
+      };
+    }
+
     function buildTurnoConfirmationMessage(turno, modeOverride = null) {
       const mode = modeOverride || currentMessageMode;
       const filial = (document.getElementById('customPdfFilial')?.value || 'Sede Maschwitz').trim();
-      const medico = turno.medico || (document.getElementById('customPdfMedico')?.value || 'Profesional asignado').trim();
+      const customReasigMed = (mode === 'reasignar' && reasignarSubMode === 'con_horario')
+        ? (turno.nuevoMedico || reasignarMedicoGlobal || '')
+        : '';
+      const profInfo = resolveProfesionalOEquipo(turno, customReasigMed);
+      const medico = profInfo.nombre;
       const edadStr = turno.edad !== null && turno.edad !== undefined ? `${turno.edad} años` : 'S/D';
 
       const operatorNotes = [];
@@ -2207,25 +2149,33 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       } else if (mode === 'anular') {
         subjectTpl = messageTemplateConfig.anularSubject;
         bodyTpl = messageTemplateConfig.anularBody;
-        modeTitle = 'Aviso de *TURNO ANULADO*';
+        modeTitle = 'Anulación de Turno (*TURNO ANULADO*)';
       }
 
-      const replaceVars = (tpl) => String(tpl || '')
-        .replace(/\{PACIENTE\}/g, turno.paciente || '')
-        .replace(/\{FECHA\}/g, turno.fecha || '')
-        .replace(/\{HORA\}/g, turno.horaDesde || '')
-        .replace(/\{SEDE\}/g, filial)
-        .replace(/\{PROFESIONAL\}/g, medico)
-        .replace(/\{ENTIDAD\}/g, turno.entidad || 'Particular')
-        .replace(/\{EDAD\}/g, edadStr)
-        .replace(/\{ESTUDIOS_LISTA\}/g, estudiosLista)
-        .replace(/\{ESTUDIOS_Y_PREPARACIONES\}/g, bloquesEstudios)
-        .replace(/\{AUTORIZACION_PREVIA\}/g, authBlock)
-        .replace(/\{NUEVA_FECHA\}/g, nuevaFecha)
-        .replace(/\{NUEVA_HORA\}/g, nuevaHora)
-        .replace(/\{MOTIVO_FRASE\}/g, motivoFrase)
-        .replace(/\{PREPARACION_REASIGNAR\}/g, prepReasignarBlock)
-        .replace(/que,\s+/g, 'que ');
+      const replaceVars = (tpl) => {
+        let out = String(tpl || '');
+        if (profInfo.esEquipo) {
+          out = out
+            .replace(/•\s*Profesional\s*:/gi, '• Equipo / Servicio:')
+            .replace(/\bcon\s+\{PROFESIONAL\}/gi, `(${medico})`);
+        }
+        return out
+          .replace(/\{PACIENTE\}/g, turno.paciente || '')
+          .replace(/\{FECHA\}/g, turno.fecha || '')
+          .replace(/\{HORA\}/g, turno.horaDesde || '')
+          .replace(/\{SEDE\}/g, filial)
+          .replace(/\{PROFESIONAL\}/g, medico)
+          .replace(/\{ENTIDAD\}/g, turno.entidad || 'Particular')
+          .replace(/\{EDAD\}/g, edadStr)
+          .replace(/\{ESTUDIOS_LISTA\}/g, estudiosLista)
+          .replace(/\{ESTUDIOS_Y_PREPARACIONES\}/g, bloquesEstudios)
+          .replace(/\{AUTORIZACION_PREVIA\}/g, authBlock)
+          .replace(/\{NUEVA_FECHA\}/g, nuevaFecha)
+          .replace(/\{NUEVA_HORA\}/g, nuevaHora)
+          .replace(/\{MOTIVO_FRASE\}/g, motivoFrase)
+          .replace(/\{PREPARACION_REASIGNAR\}/g, prepReasignarBlock)
+          .replace(/que,\s+/g, 'que ');
+      };
 
       return {
         mode,
@@ -2583,6 +2533,11 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         if (medicos.includes(prev)) medSel.value = prev;
       }
 
+      const medDatalist = document.getElementById('listaProfesionalesDatalist');
+      if (medDatalist) {
+        medDatalist.innerHTML = medicos.map(m => `<option value="${escapeHtml(m)}"></option>`).join('');
+      }
+
       const practicasSet = new Set();
       allTurnos.forEach(t => (t.practicas || []).forEach(p => {
         if (p.nombre) practicasSet.add(p.nombre);
@@ -2891,21 +2846,32 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
                 </label>
               ` : currentMessageMode === 'reasignar' ? (
                 reasignarSubMode === 'con_horario' ? `
-                  <div class="grid grid-cols-2 gap-1 bg-amber-50 border border-amber-300 p-1 rounded-md">
+                  <div class="space-y-1 bg-amber-50 border border-amber-300 p-1 rounded-md">
+                    <div class="grid grid-cols-2 gap-1">
+                      <input
+                        type="text"
+                        value="${escapeHtml(row.nuevaFecha || reasignarFechaGlobal || '')}"
+                        onchange="syncTurnoProp('${row.id}', 'nuevaFecha', this.value.trim())"
+                        placeholder="Nueva fecha"
+                        title="Nueva fecha para este paciente (DD/MM/AAAA)"
+                        class="w-full px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
+                      />
+                      <input
+                        type="time"
+                        value="${escapeHtml(row.nuevaHora || row.horaDesde || '')}"
+                        onchange="syncTurnoProp('${row.id}', 'nuevaHora', this.value)"
+                        title="Nuevo horario para este paciente"
+                        class="w-full px-1 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
+                      />
+                    </div>
                     <input
                       type="text"
-                      value="${escapeHtml(row.nuevaFecha || reasignarFechaGlobal || '')}"
-                      onchange="syncTurnoProp('${row.id}', 'nuevaFecha', this.value.trim())"
-                      placeholder="Nueva fecha"
-                      title="Nueva fecha para este paciente (DD/MM/AAAA)"
-                      class="w-full px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
-                    />
-                    <input
-                      type="time"
-                      value="${escapeHtml(row.nuevaHora || row.horaDesde || '')}"
-                      onchange="syncTurnoProp('${row.id}', 'nuevaHora', this.value)"
-                      title="Nuevo horario para este paciente"
-                      class="w-full px-1 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
+                      list="listaProfesionalesDatalist"
+                      value="${escapeHtml(row.nuevoMedico || reasignarMedicoGlobal || '')}"
+                      onchange="syncTurnoProp('${row.id}', 'nuevoMedico', this.value.trim().toUpperCase())"
+                      placeholder="Otro profesional / equipo (opcional)"
+                      title="Opcional: completalo solo si cambiás de médico (ej: de Dr. Rueda a Dr. Virgolini)"
+                      class="w-full px-1.5 py-0.5 bg-white border border-amber-200 rounded text-[11px] font-semibold text-amber-950 uppercase placeholder:normal-case placeholder:font-normal focus:outline-none focus:border-amber-400"
                     />
                   </div>
                 ` : `
@@ -3298,738 +3264,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
-
-    // =========================================================================
-    // EASTER EGG: PAC-MAN ARCADE + SONIDO RETRO WEB AUDIO + RANKING LOCAL
-    // =========================================================================
-    const PAC_SCORES_KEY = 'argus_pacman_scores_v1';
-    const PAC_COLS = 19;
-    const PAC_ROWS = 21;
-
-    // 1 = Pared, 0 = Punto normal, 2 = Bola de poder, 3 = Vacío, 4 = Puerta casa fantasmas
-    const PAC_BASE_MAP = [
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
-      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
-      [1,2,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,2,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-      [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
-      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
-      [1,1,1,1,0,1,1,1,3,1,3,1,1,1,0,1,1,1,1],
-      [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
-      [1,1,1,1,0,1,3,1,1,4,1,1,3,1,0,1,1,1,1],
-      [3,3,3,3,0,3,3,1,3,3,3,1,3,3,0,3,3,3,3],
-      [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
-      [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
-      [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
-      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
-      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
-      [1,2,0,1,0,0,0,0,0,3,0,0,0,0,0,1,0,2,1],
-      [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
-      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
-      [1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
-      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
-      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
-    ];
-
-    let pacState = {
-      open: false,
-      running: false,
-      paused: false,
-      gameOver: false,
-      soundOn: true,
-      score: 0,
-      level: 1,
-      lives: 3,
-      pelletsLeft: 0,
-      frightTimer: 0,
-      ghostCombo: 0,
-      bonusCherry: null,
-      tickCount: 0,
-      lastFrameTime: 0,
-      rafId: null,
-      grid: [],
-      player: { x: 9, y: 15, dirX: 0, dirY: 0, nextX: 0, nextY: 0, mouthPhase: 0, moveProgress: 0 },
-      ghosts: [],
-      floatingTexts: []
-    };
-
-    let pacAudioCtx = null;
-
-    function playPacTone(freq, duration = 0.07, type = 'square', gainVal = 0.045) {
-      if (!pacState.soundOn) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        if (!pacAudioCtx) pacAudioCtx = new AudioCtx();
-        if (pacAudioCtx.state === 'suspended') pacAudioCtx.resume();
-        const osc = pacAudioCtx.createOscillator();
-        const gain = pacAudioCtx.createGain();
-        osc.type = type;
-        osc.frequency.setValueAtTime(freq, pacAudioCtx.currentTime);
-        gain.gain.setValueAtTime(gainVal, pacAudioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.001, pacAudioCtx.currentTime + duration);
-        osc.connect(gain);
-        gain.connect(pacAudioCtx.destination);
-        osc.start();
-        osc.stop(pacAudioCtx.currentTime + duration);
-      } catch (e) {
-        // Silencioso si el navegador restringe audio
-      }
-    }
-
-    function togglePacmanSound() {
-      pacState.soundOn = !pacState.soundOn;
-      const btn = document.getElementById('btnPacSound');
-      if (btn) {
-        btn.innerHTML = pacState.soundOn
-          ? '<i class="fa-solid fa-volume-high mr-1"></i>SFX'
-          : '<i class="fa-solid fa-volume-xmark mr-1"></i>Mute';
-        btn.className = pacState.soundOn
-          ? 'px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-mono text-amber-300 transition'
-          : 'px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-mono text-slate-400 transition';
-      }
-    }
-
-    function abrirModalPacman() {
-      const modal = document.getElementById('modalPacman');
-      if (!modal) return;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-      pacState.open = true;
-      renderPacmanLeaderboard();
-      resizePacmanCanvas();
-      if (!pacState.running && !pacState.gameOver) {
-        initPacBoard(1, true);
-        drawPacmanFrame();
-      } else if (pacState.paused) {
-        drawPacmanFrame();
-      }
-    }
-
-    function cerrarModalPacman() {
-      const modal = document.getElementById('modalPacman');
-      if (!modal) return;
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      pacState.open = false;
-      if (pacState.running && !pacState.paused) {
-        pacState.paused = true;
-        updatePacPauseButton();
-        showPacOverlay('PAUSA', 'Presioná Reanudar o tocá la monedita cuando quieras seguir.', false, 'Reanudar');
-      }
-      if (pacState.rafId) {
-        cancelAnimationFrame(pacState.rafId);
-        pacState.rafId = null;
-      }
-    }
-
-    function resizePacmanCanvas() {
-      const canvas = document.getElementById('pacmanCanvas');
-      const wrap = document.getElementById('pacCanvasWrap');
-      if (!canvas || !wrap) return;
-      const rect = wrap.getBoundingClientRect();
-      const dpr = window.devicePixelRatio || 1;
-      const w = Math.max(280, Math.floor(rect.width || 380));
-      const h = Math.round(w * (PAC_ROWS / PAC_COLS));
-      canvas.width = w * dpr;
-      canvas.height = h * dpr;
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      drawPacmanFrame();
-    }
-
-    window.addEventListener('resize', () => {
-      if (pacState.open) resizePacmanCanvas();
-    });
-
-    function initPacBoard(level = 1, keepScore = false) {
-      if (!keepScore) {
-        pacState.score = 0;
-        pacState.lives = 3;
-      }
-      pacState.level = level;
-      pacState.frightTimer = 0;
-      pacState.ghostCombo = 0;
-      pacState.bonusCherry = null;
-      pacState.floatingTexts = [];
-      pacState.grid = PAC_BASE_MAP.map(row => [...row]);
-
-      let count = 0;
-      for (let r = 0; r < PAC_ROWS; r++) {
-        for (let c = 0; c < PAC_COLS; c++) {
-          if (pacState.grid[r][c] === 0 || pacState.grid[r][c] === 2) count++;
-        }
-      }
-      pacState.pelletsLeft = count;
-      resetPacEntities();
-      updatePacHud();
-    }
-
-    function resetPacEntities() {
-      pacState.player = {
-        x: 9,
-        y: 15,
-        prevX: 9,
-        prevY: 15,
-        dirX: -1,
-        dirY: 0,
-        nextX: -1,
-        nextY: 0,
-        mouthPhase: 0,
-        stepAccum: 0
-      };
-      pacState.ghosts = [
-        { name: 'Blinky', color: '#ef4444', x: 9, y: 7, prevX: 9, prevY: 7, dirX: 1, dirY: 0, stepAccum: 0, homeDelay: 0, eaten: false },
-        { name: 'Pinky',  color: '#f472b6', x: 9, y: 9, prevX: 9, prevY: 9, dirX: 0, dirY: -1, stepAccum: 0, homeDelay: 1.5, eaten: false },
-        { name: 'Inky',   color: '#22d3ee', x: 8, y: 9, prevX: 8, prevY: 9, dirX: 1, dirY: 0, stepAccum: 0, homeDelay: 3.5, eaten: false },
-        { name: 'Clyde',  color: '#fb923c', x: 10, y: 9, prevX: 10, prevY: 9, dirX: -1, dirY: 0, stepAccum: 0, homeDelay: 5.5, eaten: false }
-      ];
-    }
-
-    function showPacOverlay(title, subtitle, showSaveForm = false, btnLabel = 'Jugar Ahora') {
-      const ov = document.getElementById('pacOverlay');
-      const tEl = document.getElementById('pacOverlayTitle');
-      const sEl = document.getElementById('pacOverlaySub');
-      const fEl = document.getElementById('pacSaveScoreForm');
-      const bEl = document.getElementById('btnPacStart');
-      if (tEl) tEl.textContent = title;
-      if (sEl) sEl.textContent = subtitle;
-      if (fEl) fEl.classList.toggle('hidden', !showSaveForm);
-      if (bEl) bEl.innerHTML = `<i class="fa-solid fa-play mr-1.5"></i>${escapeHtml(btnLabel)}`;
-      if (ov) ov.classList.remove('hidden');
-    }
-
-    function hidePacOverlay() {
-      const ov = document.getElementById('pacOverlay');
-      if (ov) ov.classList.add('hidden');
-    }
-
-    function startNewPacmanGame() {
-      if (pacState.running && pacState.paused && !pacState.gameOver) {
-        togglePacmanPause();
-        return;
-      }
-      initPacBoard(1, false);
-      pacState.running = true;
-      pacState.paused = false;
-      pacState.gameOver = false;
-      pacState.lastFrameTime = performance.now();
-      updatePacPauseButton();
-      hidePacOverlay();
-      playPacTone(523, 0.08, 'triangle', 0.06);
-      setTimeout(() => playPacTone(659, 0.08, 'triangle', 0.06), 80);
-      setTimeout(() => playPacTone(784, 0.12, 'triangle', 0.06), 160);
-      if (pacState.rafId) cancelAnimationFrame(pacState.rafId);
-      pacState.rafId = requestAnimationFrame(pacmanLoop);
-    }
-
-    function togglePacmanPause() {
-      if (!pacState.running || pacState.gameOver) return;
-      pacState.paused = !pacState.paused;
-      updatePacPauseButton();
-      if (pacState.paused) {
-        showPacOverlay('EN PAUSA', 'Tocá Reanudar o presioná P para seguir jugando.', false, 'Reanudar');
-      } else {
-        hidePacOverlay();
-        pacState.lastFrameTime = performance.now();
-        if (pacState.rafId) cancelAnimationFrame(pacState.rafId);
-        pacState.rafId = requestAnimationFrame(pacmanLoop);
-      }
-    }
-
-    function updatePacPauseButton() {
-      const btn = document.getElementById('btnPacPause');
-      if (!btn) return;
-      btn.innerHTML = pacState.paused
-        ? '<i class="fa-solid fa-play mr-1"></i>Seguir'
-        : '<i class="fa-solid fa-pause mr-1"></i>Pausa';
-    }
-
-    function setPacmanInputDir(dx, dy) {
-      if (!pacState.open) return;
-      if (!pacState.running && !pacState.gameOver) {
-        startNewPacmanGame();
-      }
-      pacState.player.nextX = dx;
-      pacState.player.nextY = dy;
-    }
-
-    function isPacWall(col, row, allowGate = false) {
-      if (row < 0 || row >= PAC_ROWS) return true;
-      const wrappedCol = ((col % PAC_COLS) + PAC_COLS) % PAC_COLS;
-      const cell = pacState.grid[row][wrappedCol];
-      if (cell === 1) return true;
-      if (cell === 4 && !allowGate) return true;
-      return false;
-    }
-
-    function pacmanLoop(now) {
-      if (!pacState.open || !pacState.running || pacState.paused || pacState.gameOver) return;
-      const dt = Math.min(0.05, Math.max(0.001, (now - pacState.lastFrameTime) / 1000));
-      pacState.lastFrameTime = now;
-
-      updatePacmanGame(dt);
-      drawPacmanFrame();
-
-      if (pacState.running && !pacState.paused && !pacState.gameOver) {
-        pacState.rafId = requestAnimationFrame(pacmanLoop);
-      }
-    }
-
-    function updatePacmanGame(dt) {
-      pacState.tickCount++;
-      const p = pacState.player;
-      p.mouthPhase += dt * 14;
-
-      if (pacState.frightTimer > 0) {
-        pacState.frightTimer = Math.max(0, pacState.frightTimer - dt);
-        if (pacState.frightTimer === 0) pacState.ghostCombo = 0;
-      }
-
-      // Actualizar textos flotantes (+200, +150, etc.)
-      pacState.floatingTexts.forEach(ft => { ft.ttl -= dt; ft.y -= dt * 0.8; });
-      pacState.floatingTexts = pacState.floatingTexts.filter(ft => ft.ttl > 0);
-
-      // Bonus cereza aparece cuando se comió ~40% de puntos
-      if (!pacState.bonusCherry && pacState.pelletsLeft === 95) {
-        pacState.bonusCherry = { x: 9, y: 11, ttl: 12 };
-      }
-      if (pacState.bonusCherry) {
-        pacState.bonusCherry.ttl -= dt;
-        if (pacState.bonusCherry.ttl <= 0) pacState.bonusCherry = null;
-      }
-
-      // Movimiento de Pac-Man (celdas por segundo aumenta levemente con nivel)
-      const playerSpeed = Math.min(8.5, 5.8 + (pacState.level - 1) * 0.35);
-      p.stepAccum += dt * playerSpeed;
-      while (p.stepAccum >= 1) {
-        p.stepAccum -= 1;
-        p.prevX = p.x;
-        p.prevY = p.y;
-
-        // Intentar doblar a la dirección solicitada
-        if ((p.nextX !== 0 || p.nextY !== 0) && !isPacWall(p.x + p.nextX, p.y + p.nextY, false)) {
-          p.dirX = p.nextX;
-          p.dirY = p.nextY;
-        }
-        // Avanzar si no hay pared
-        if (!isPacWall(p.x + p.dirX, p.y + p.dirY, false)) {
-          p.x = ((p.x + p.dirX) % PAC_COLS + PAC_COLS) % PAC_COLS;
-          p.y = p.y + p.dirY;
-        }
-
-        // Comer punto o bola de poder
-        const cell = pacState.grid[p.y][p.x];
-        if (cell === 0) {
-          pacState.grid[p.y][p.x] = 3;
-          pacState.score += 10;
-          pacState.pelletsLeft--;
-          playPacTone(pacState.tickCount % 2 === 0 ? 310 : 390, 0.04, 'triangle', 0.03);
-        } else if (cell === 2) {
-          pacState.grid[p.y][p.x] = 3;
-          pacState.score += 50;
-          pacState.pelletsLeft--;
-          pacState.frightTimer = Math.max(4.5, 8 - (pacState.level - 1) * 0.5);
-          pacState.ghostCombo = 0;
-          playPacTone(620, 0.14, 'sawtooth', 0.05);
-        }
-
-        // Comer cereza bonus
-        if (pacState.bonusCherry && p.x === pacState.bonusCherry.x && p.y === pacState.bonusCherry.y) {
-          pacState.score += 150;
-          pacState.floatingTexts.push({ x: p.x, y: p.y, text: '+150', color: '#fb7185', ttl: 1.0 });
-          pacState.bonusCherry = null;
-          playPacTone(880, 0.12, 'sine', 0.06);
-        }
-
-        updatePacHud();
-
-        // Pasar de nivel si limpió el laberinto
-        if (pacState.pelletsLeft <= 0) {
-          playPacTone(587, 0.1, 'triangle', 0.06);
-          setTimeout(() => playPacTone(880, 0.18, 'triangle', 0.06), 110);
-          initPacBoard(pacState.level + 1, true);
-          return;
-        }
-      }
-
-      // Movimiento de Fantasmas
-      const baseGhostSpeed = Math.min(7.4, 4.6 + (pacState.level - 1) * 0.35);
-      pacState.ghosts.forEach((g, idx) => {
-        if (g.homeDelay > 0) {
-          g.homeDelay = Math.max(0, g.homeDelay - dt);
-          return;
-        }
-        const gSpeed = g.eaten ? 8.5 : (pacState.frightTimer > 0 ? baseGhostSpeed * 0.65 : baseGhostSpeed);
-        g.stepAccum += dt * gSpeed;
-
-        while (g.stepAccum >= 1) {
-          g.stepAccum -= 1;
-          g.prevX = g.x;
-          g.prevY = g.y;
-
-          // Si fue comido y llegó a la casa, revive
-          if (g.eaten && g.x === 9 && g.y === 9) {
-            g.eaten = false;
-            g.dirX = 0;
-            g.dirY = -1;
-          }
-
-          const dirs = [
-            { dx: 0, dy: -1 },
-            { dx: 0, dy: 1 },
-            { dx: -1, dy: 0 },
-            { dx: 1, dy: 0 }
-          ];
-
-          const inHouse = g.y >= 8 && g.y <= 10 && g.x >= 7 && g.x <= 11;
-          const allowGate = inHouse || g.eaten;
-
-          let options = dirs.filter(d => !isPacWall(g.x + d.dx, g.y + d.dy, allowGate));
-          const noReverse = options.filter(d => !(d.dx === -g.dirX && d.dy === -g.dirY));
-          if (noReverse.length > 0) options = noReverse;
-
-          if (options.length > 0) {
-            let chosen = options[0];
-            if (g.eaten) {
-              // Volver directo a la casa (9,9)
-              chosen = options.reduce((best, opt) => {
-                const distOpt = Math.hypot((g.x + opt.dx) - 9, (g.y + opt.dy) - 9);
-                const distBest = Math.hypot((g.x + best.dx) - 9, (g.y + best.dy) - 9);
-                return distOpt < distBest ? opt : best;
-              }, options[0]);
-            } else if (inHouse) {
-              // Salir rápido hacia la puerta (9,7)
-              chosen = options.reduce((best, opt) => {
-                const distOpt = Math.hypot((g.x + opt.dx) - 9, (g.y + opt.dy) - 7);
-                const distBest = Math.hypot((g.x + best.dx) - 9, (g.y + best.dy) - 7);
-                return distOpt < distBest ? opt : best;
-              }, options[0]);
-            } else if (pacState.frightTimer > 0) {
-              // Huir de Pac-Man con algo de aleatoriedad
-              chosen = options[Math.floor(Math.random() * options.length)];
-            } else {
-              // Personalidad leve por fantasma (Blinky persigue directo, otros alternan)
-              const chaseChance = idx === 0 ? 0.78 : idx === 1 ? 0.65 : 0.5;
-              if (Math.random() < chaseChance) {
-                const targetX = idx === 1 ? p.x + p.dirX * 3 : p.x;
-                const targetY = idx === 1 ? p.y + p.dirY * 3 : p.y;
-                chosen = options.reduce((best, opt) => {
-                  const distOpt = Math.hypot((g.x + opt.dx) - targetX, (g.y + opt.dy) - targetY);
-                  const distBest = Math.hypot((g.x + best.dx) - targetX, (g.y + best.dy) - targetY);
-                  return distOpt < distBest ? opt : best;
-                }, options[0]);
-              } else {
-                chosen = options[Math.floor(Math.random() * options.length)];
-              }
-            }
-            g.dirX = chosen.dx;
-            g.dirY = chosen.dy;
-            g.x = ((g.x + g.dirX) % PAC_COLS + PAC_COLS) % PAC_COLS;
-            g.y = g.y + g.dirY;
-          }
-        }
-      });
-
-      // Detección de colisiones entre Pac-Man y Fantasmas
-      for (const g of pacState.ghosts) {
-        if (g.eaten) continue;
-        const sameCell = g.x === p.x && g.y === p.y;
-        const crossed = g.x === p.prevX && g.y === p.prevY && p.x === g.prevX && p.y === g.prevY;
-        if (sameCell || crossed) {
-          if (pacState.frightTimer > 0) {
-            g.eaten = true;
-            pacState.ghostCombo = Math.min(3, pacState.ghostCombo);
-            const pts = 200 * Math.pow(2, pacState.ghostCombo);
-            pacState.ghostCombo++;
-            pacState.score += pts;
-            pacState.floatingTexts.push({ x: g.x, y: g.y, text: `+${pts}`, color: '#38bdf8', ttl: 1.0 });
-            playPacTone(760, 0.14, 'square', 0.05);
-            updatePacHud();
-          } else {
-            // Pierde una vida
-            pacState.lives--;
-            playPacTone(200, 0.28, 'sawtooth', 0.06);
-            updatePacHud();
-            if (pacState.lives <= 0) {
-              pacState.gameOver = true;
-              pacState.running = false;
-              showPacOverlay(
-                `GAME OVER — ${pacState.score} PTS`,
-                `Llegaste al Nivel ${pacState.level}. ¡Anotá tu nombre en el ranking de recepción!`,
-                pacState.score > 0,
-                'Jugar de Nuevo'
-              );
-              const nameInput = document.getElementById('pacPlayerName');
-              if (nameInput && pacState.score > 0) setTimeout(() => nameInput.focus(), 60);
-              return;
-            } else {
-              resetPacEntities();
-              return;
-            }
-          }
-        }
-      }
-    }
-
-    function drawPacmanFrame() {
-      const canvas = document.getElementById('pacmanCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const dpr = window.devicePixelRatio || 1;
-      const width = canvas.width / dpr;
-      const height = canvas.height / dpr;
-      const tileW = width / PAC_COLS;
-      const tileH = height / PAC_ROWS;
-
-      ctx.fillStyle = '#030712';
-      ctx.fillRect(0, 0, width, height);
-
-      // Dibujar laberinto y puntos
-      for (let r = 0; r < PAC_ROWS; r++) {
-        for (let c = 0; c < PAC_COLS; c++) {
-          const cell = pacState.grid[r]?.[c];
-          const x = c * tileW;
-          const y = r * tileH;
-
-          if (cell === 1) {
-            ctx.fillStyle = '#172554';
-            ctx.fillRect(x + 1, y + 1, tileW - 2, tileH - 2);
-            ctx.strokeStyle = '#3b82f6';
-            ctx.lineWidth = 1.4;
-            ctx.strokeRect(x + 2, y + 2, tileW - 4, tileH - 4);
-          } else if (cell === 4) {
-            ctx.fillStyle = '#f472b6';
-            ctx.fillRect(x, y + tileH * 0.42, tileW, tileH * 0.18);
-          } else if (cell === 0) {
-            ctx.fillStyle = '#fde68a';
-            ctx.beginPath();
-            ctx.arc(x + tileW / 2, y + tileH / 2, Math.max(1.8, tileW * 0.12), 0, Math.PI * 2);
-            ctx.fill();
-          } else if (cell === 2) {
-            const pulse = 0.25 + 0.07 * Math.sin(performance.now() / 160);
-            ctx.fillStyle = '#facc15';
-            ctx.beginPath();
-            ctx.arc(x + tileW / 2, y + tileH / 2, tileW * pulse, 0, Math.PI * 2);
-            ctx.fill();
-          }
-        }
-      }
-
-      // Dibujar cereza bonus
-      if (pacState.bonusCherry) {
-        const cx = (pacState.bonusCherry.x + 0.5) * tileW;
-        const cy = (pacState.bonusCherry.y + 0.55) * tileH;
-        ctx.fillStyle = '#fb7185';
-        ctx.beginPath();
-        ctx.arc(cx - tileW * 0.14, cy + tileH * 0.08, tileW * 0.17, 0, Math.PI * 2);
-        ctx.arc(cx + tileW * 0.14, cy + tileH * 0.12, tileW * 0.17, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#4ade80';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath();
-        ctx.moveTo(cx - tileW * 0.14, cy - tileH * 0.06);
-        ctx.quadraticCurveTo(cx, cy - tileH * 0.35, cx + tileW * 0.14, cy - tileH * 0.02);
-        ctx.stroke();
-      }
-
-      // Dibujar Pac-Man con interpolación suave
-      const p = pacState.player;
-      const wrapJumpP = Math.abs(p.x - p.prevX) > 2;
-      const px = wrapJumpP ? p.x : p.prevX + (p.x - p.prevX) * Math.min(1, p.stepAccum);
-      const py = p.prevY + (p.y - p.prevY) * Math.min(1, p.stepAccum);
-      const pacCx = (px + 0.5) * tileW;
-      const pacCy = (py + 0.5) * tileH;
-      const radius = Math.min(tileW, tileH) * 0.43;
-
-      let baseAngle = 0;
-      if (p.dirX === -1) baseAngle = Math.PI;
-      else if (p.dirY === -1) baseAngle = -Math.PI / 2;
-      else if (p.dirY === 1) baseAngle = Math.PI / 2;
-
-      const mouth = 0.08 + Math.abs(Math.sin(p.mouthPhase)) * 0.27;
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath();
-      ctx.moveTo(pacCx, pacCy);
-      ctx.arc(pacCx, pacCy, radius, baseAngle + mouth * Math.PI, baseAngle + (2 - mouth) * Math.PI);
-      ctx.closePath();
-      ctx.fill();
-
-      // Dibujar Fantasmas
-      pacState.ghosts.forEach(g => {
-        const wrapJumpG = Math.abs(g.x - g.prevX) > 2;
-        const gx = wrapJumpG ? g.x : g.prevX + (g.x - g.prevX) * Math.min(1, g.stepAccum);
-        const gy = g.prevY + (g.y - g.prevY) * Math.min(1, g.stepAccum);
-        const cx = (gx + 0.5) * tileW;
-        const cy = (gy + 0.5) * tileH;
-        const r = Math.min(tileW, tileH) * 0.42;
-
-        if (!g.eaten) {
-          const isScared = pacState.frightTimer > 0;
-          const blinkWhite = isScared && pacState.frightTimer < 2.0 && Math.floor(performance.now() / 160) % 2 === 0;
-          ctx.fillStyle = isScared ? (blinkWhite ? '#e2e8f0' : '#2563eb') : g.color;
-
-          ctx.beginPath();
-          ctx.arc(cx, cy - r * 0.1, r, Math.PI, 0, false);
-          ctx.lineTo(cx + r, cy + r * 0.85);
-          ctx.lineTo(cx + r * 0.45, cy + r * 0.55);
-          ctx.lineTo(cx, cy + r * 0.85);
-          ctx.lineTo(cx - r * 0.45, cy + r * 0.55);
-          ctx.lineTo(cx - r, cy + r * 0.85);
-          ctx.closePath();
-          ctx.fill();
-        }
-
-        // Ojos del fantasma
-        const eyeOffX = r * 0.34;
-        const eyeOffY = -r * 0.15;
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath();
-        ctx.arc(cx - eyeOffX, cy + eyeOffY, r * 0.24, 0, Math.PI * 2);
-        ctx.arc(cx + eyeOffX, cy + eyeOffY, r * 0.24, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = '#0f172a';
-        ctx.beginPath();
-        ctx.arc(cx - eyeOffX + g.dirX * 1.5, cy + eyeOffY + g.dirY * 1.5, r * 0.12, 0, Math.PI * 2);
-        ctx.arc(cx + eyeOffX + g.dirX * 1.5, cy + eyeOffY + g.dirY * 1.5, r * 0.12, 0, Math.PI * 2);
-        ctx.fill();
-      });
-
-      // Textos flotantes de puntaje
-      ctx.font = `bold ${Math.max(10, Math.round(tileW * 0.55))}px JetBrains Mono, monospace`;
-      ctx.textAlign = 'center';
-      pacState.floatingTexts.forEach(ft => {
-        ctx.fillStyle = ft.color;
-        ctx.fillText(ft.text, (ft.x + 0.5) * tileW, (ft.y + 0.5) * tileH);
-      });
-    }
-
-    function updatePacHud() {
-      const sEl = document.getElementById('pacScore');
-      const lEl = document.getElementById('pacLevel');
-      const vEl = document.getElementById('pacLives');
-      if (sEl) sEl.textContent = pacState.score;
-      if (lEl) lEl.textContent = pacState.level;
-      if (vEl) {
-        vEl.innerHTML = Array.from({ length: Math.max(0, pacState.lives) })
-          .map(() => '<svg viewBox="0 0 24 24" class="w-3.5 h-3.5 fill-current"><path d="M12 2a10 10 0 1 0 7.07 17.07L12 12l7.07-7.07A9.96 9.96 0 0 0 12 2z"/></svg>')
-          .join('') || '<span class="text-rose-400 text-[10px]">0</span>';
-      }
-    }
-
-    // Ranking local en localStorage
-    function getPacmanScores() {
-      try {
-        const raw = localStorage.getItem(PAC_SCORES_KEY);
-        const arr = raw ? JSON.parse(raw) : [];
-        return Array.isArray(arr) ? arr : [];
-      } catch {
-        return [];
-      }
-    }
-
-    function renderPacmanLeaderboard() {
-      const box = document.getElementById('pacLeaderboardList');
-      if (!box) return;
-      const scores = getPacmanScores();
-      if (scores.length === 0) {
-        box.innerHTML = '<div class="text-slate-500 text-center py-4 text-[11px]">Todavía no hay puntajes.<br>¡Sé el primero en estrenar el ranking!</div>';
-        return;
-      }
-      box.innerHTML = scores.slice(0, 8).map((item, idx) => {
-        const medal = idx === 0 ? '🥇' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `#${idx + 1}`;
-        return `
-          <div class="flex items-center justify-between px-2 py-1 rounded ${idx === 0 ? 'bg-yellow-400/15 border border-yellow-400/40' : 'bg-slate-900/70'}">
-            <div class="flex items-center gap-2 truncate">
-              <span class="w-6 text-center">${medal}</span>
-              <span class="font-bold text-white truncate">${escapeHtml(item.name)}</span>
-              <span class="text-[10px] text-cyan-400">Nv.${item.level || 1}</span>
-            </div>
-            <strong class="text-yellow-300 ml-2">${item.score}</strong>
-          </div>
-        `;
-      }).join('');
-    }
-
-    function savePacmanScore(e) {
-      e.preventDefault();
-      const input = document.getElementById('pacPlayerName');
-      const name = (input?.value || '').trim().toUpperCase();
-      if (!name) return;
-
-      const scores = getPacmanScores();
-      scores.push({
-        name,
-        score: pacState.score,
-        level: pacState.level,
-        date: new Date().toLocaleDateString('es-AR')
-      });
-      scores.sort((a, b) => b.score - a.score);
-      const top = scores.slice(0, 8);
-      try {
-        localStorage.setItem(PAC_SCORES_KEY, JSON.stringify(top));
-      } catch (err) {
-        console.error(err);
-      }
-      if (input) input.value = '';
-      document.getElementById('pacSaveScoreForm')?.classList.add('hidden');
-      renderPacmanLeaderboard();
-      showToast(`¡Puntaje guardado en el ranking: ${name} (${pacState.score} pts)!`, 'success');
-    }
-
-    function clearPacmanScores() {
-      try {
-        localStorage.removeItem(PAC_SCORES_KEY);
-      } catch (err) {
-        console.error(err);
-      }
-      renderPacmanLeaderboard();
-    }
-
-    // Controles de teclado para Pac-Man (solo activos cuando el modal está abierto)
-    window.addEventListener('keydown', (e) => {
-      if (!pacState.open) return;
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        cerrarModalPacman();
-        return;
-      }
-      // Si el usuario está escribiendo su nombre en el ranking, no interceptar teclas
-      const activeTag = document.activeElement?.tagName;
-      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
-
-      const keyMap = {
-        ArrowUp: [0, -1], w: [0, -1], W: [0, -1],
-        ArrowDown: [0, 1], s: [0, 1], S: [0, 1],
-        ArrowLeft: [-1, 0], a: [-1, 0], A: [-1, 0],
-        ArrowRight: [1, 0], d: [1, 0], D: [1, 0]
-      };
-      if (keyMap[e.key]) {
-        e.preventDefault();
-        setPacmanInputDir(keyMap[e.key][0], keyMap[e.key][1]);
-      } else if (e.key === 'p' || e.key === 'P') {
-        e.preventDefault();
-        togglePacmanPause();
-      }
-    });
-
-    // Soporte de deslizamiento (swipe) táctil sobre el canvas de Pac-Man
-    let pacTouchStartX = 0, pacTouchStartY = 0;
-    document.addEventListener('touchstart', (e) => {
-      if (!pacState.open || e.target?.id !== 'pacmanCanvas') return;
-      pacTouchStartX = e.touches[0].clientX;
-      pacTouchStartY = e.touches[0].clientY;
-    }, { passive: true });
-
-    document.addEventListener('touchend', (e) => {
-      if (!pacState.open || e.target?.id !== 'pacmanCanvas') return;
-      const dx = e.changedTouches[0].clientX - pacTouchStartX;
-      const dy = e.changedTouches[0].clientY - pacTouchStartY;
-      if (Math.hypot(dx, dy) < 18) return;
-      if (Math.abs(dx) > Math.abs(dy)) setPacmanInputDir(dx > 0 ? 1 : -1, 0);
-      else setPacmanInputDir(0, dy > 0 ? 1 : -1);
-    }, { passive: true });
   </script>
 </body>
 </html>
