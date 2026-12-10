@@ -493,16 +493,16 @@
         <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 space-y-3">
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div>
-              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Desde</label>
-              <input id="masivoHoraDesde" type="time" value="09:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Desde (opcional)</label>
+              <input id="masivoHoraDesde" type="time" value="" oninput="onMasivoFranjaChange()" onchange="onMasivoFranjaChange()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Hasta</label>
-              <input id="masivoHoraHasta" type="time" value="15:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Hasta (opcional)</label>
+              <input id="masivoHoraHasta" type="time" value="" oninput="onMasivoFranjaChange()" onchange="onMasivoFranjaChange()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Fecha (opcional)</label>
-              <input id="masivoFecha" type="text" oninput="actualizarListaMailMasivo()" placeholder="Todas / DD/MM/AAAA" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="masivoFecha" type="text" value="" oninput="actualizarListaMailMasivo(false)" placeholder="Todas / DD/MM/AAAA" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div class="col-span-2">
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Equipo / Servicio o Profesional</label>
@@ -521,13 +521,16 @@
                 <option value="__custom__">Escribir otro motivo...</option>
               </select>
             </div>
-            <div class="sm:col-span-4">
+            <div class="sm:col-span-3">
               <input id="masivoMotivoCustom" type="text" oninput="actualizarTextoMailMasivo()" placeholder="Escribí el motivo..." class="hidden w-full px-2.5 py-1.5 bg-white border border-rose-400 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
-            <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
-              <button type="button" onclick="seleccionarTodosMasivo(true)" class="text-[11px] font-bold text-rose-800 hover:underline px-1.5">Marcar todos</button>
+            <div class="sm:col-span-4 flex flex-wrap items-center justify-end gap-1.5">
+              <button type="button" onclick="limpiarFranjaMasivo()" class="text-[11px] font-semibold text-slate-600 hover:text-rose-700 bg-white border border-rose-200 px-2 py-1 rounded-md transition" title="Borrar Hora Desde, Hora Hasta y Fecha">
+                Limpiar franja
+              </button>
+              <button type="button" onclick="seleccionarTodosMasivo(true)" class="text-[11px] font-bold text-rose-800 hover:underline px-1">Marcar todos</button>
               <span class="text-rose-300">|</span>
-              <button type="button" onclick="seleccionarTodosMasivo(false)" class="text-[11px] font-semibold text-slate-600 hover:underline px-1.5">Ninguno</button>
+              <button type="button" onclick="seleccionarTodosMasivo(false)" class="text-[11px] font-semibold text-slate-600 hover:underline px-1">Ninguno</button>
             </div>
           </div>
         </div>
@@ -535,480 +538,18 @@
         <!-- 2. Resumen de Pacientes Detectados (Con Mail vs Sin Mail) -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
           <div class="lg:col-span-6 space-y-2">
-            <div class="flex items-center justify-between">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
               <span class="font-bold text-slate-800 uppercase text-[11px]">
-                <i class="fa-solid fa-users text-rose-600 mr-1"></i>Turnos en la franja (<span id="masivoCountTotal">0</span>)
+                <i class="fa-solid fa-users text-rose-600 mr-1"></i>Seleccionados: <strong id="masivoCountTotal" class="text-rose-700">0</strong> de <span id="masivoCountDisponibles">0</span>
               </span>
-              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
-                Con mail (CCO): <strong id="masivoCountConMail">0</strong>
-              </span>
-            </div>
-
-            <div id="masivoListaTurnos" class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-56 overflow-y-auto bg-white">
-              <!-- Renderizado por JS -->
-            </div>
-
-            <!-- Alerta de pacientes SIN mail para llamar por teléfono -->
-            <div id="masivoSinMailBox" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-2.5 space-y-1">
-              <div class="font-bold text-amber-950 text-[11px] flex items-center gap-1.5">
-                <i class="fa-solid fa-phone-volume text-amber-600"></i>
-                <span>Pacientes SIN correo registrado (avisar por teléfono):</span>
-              </div>
-              <div id="masivoSinMailList" class="text-[11px] text-amber-900 space-y-0.5 max-h-24 overflow-y-auto"></div>
-            </div>
-          </div>
-
-          <!-- 3. Vista previa editable del Mail Masivo + Lista CCO -->
-          <div class="lg:col-span-6 space-y-2.5">
-            <div>
-              <div class="flex items-center justify-between mb-1">
-                <label class="font-bold text-slate-700 uppercase text-[11px]">Destinatarios en CCO (Copia Oculta)</label>
-                <button type="button" onclick="copiarCcoMasivo()" class="text-[11px] font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1">
-                  <i class="fa-regular fa-copy"></i>
-                  <span>Copiar mails CCO</span>
-                </button>
-              </div>
-              <textarea id="masivoCcoInput" rows="2" readonly placeholder="No hay correos seleccionados en esta franja..." class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-[11px] text-slate-800 focus:outline-none"></textarea>
-            </div>
-
-            <div>
-              <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Asunto del Correo Masivo</label>
-              <input id="masivoSubjectInput" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
-            </div>
-
-            <div>
-              <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Texto del Aviso Masivo (Editable)</label>
-              <textarea id="masivoBodyInput" rows="9" class="w-full p-2.5 border border-slate-300 rounded-lg font-sans text-xs text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
-            </div>
-          </div>
-        </div>
-
-        <label class="flex items-center gap-2 bg-slate-100 border border-slate-300 px-3 py-2 rounded-lg cursor-pointer select-none">
-          <input id="masivoAutoCancelarCheck" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
-          <span class="font-semibold text-slate-800">
-            Al abrir el Webmail o copiar el aviso, marcar automáticamente como <strong>"Cancelado"</strong> todos los turnos tildados en esta franja (y anotar el aviso en Observaciones).
-          </span>
-        </label>
-      </div>
-
-      <div class="px-4 py-3 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" onclick="cerrarModalMailMasivo()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-white">
-          Cerrar
-        </button>
-        <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="copiarCcoMasivo()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-            <i class="fa-solid fa-at"></i>
-            <span>1. Copiar CCO</span>
-          </button>
-          <button type="button" onclick="copiarCuerpoMasivo()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
-            <i class="fa-regular fa-copy"></i>
-            <span>2. Copiar Texto</span>
-          </button>
-          <button type="button" onclick="abrirWebmailMasivo()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
-            <i class="fa-solid fa-paper-plane"></i>
-            <span>Abrir Mail Masivo en Webmail Argus</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL EASTER EGG: ARGUS-MAN ARCADE (PAC-MAN RETRO CON RANKING Y TECLA ESC) -->
-  <div id="modalPacman" class="fixed inset-0 bg-slate-950/90 z-50 hidden items-center justify-center p-3">
-    <div class="bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-amber-400/80 max-w-3xl w-full overflow-hidden flex flex-col max-h-[95vh]">
-      <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2.5">
-          <span class="w-7 h-7 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shadow">
-            <i class="fa-solid fa-ghost"></i>
-          </span>
-          <div>
-            <h3 class="text-sm font-extrabold tracking-wider text-amber-300 uppercase">ARGUS-MAN ARCADE</h3>
-            <p class="text-[10px] text-slate-400">Flechas / WASD para moverte • Apretá <kbd class="px-1 py-0.5 bg-slate-800 border border-slate-700 rounded text-amber-300 font-mono">ESC</kbd> para cerrar rápido</p>
-          </div>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btnPacMute" onclick="togglePacmanMute()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700" title="Silenciar / Activar sonido">
-            <i class="fa-solid fa-volume-high"></i>
-          </button>
-          <button type="button" onclick="cerrarModalPacman()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
-            Salir (ESC)
-          </button>
-        </div>
-      </div>
-
-      <div class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
-        <!-- Tablero del Juego -->
-        <div class="md:col-span-7 flex flex-col items-center gap-2.5">
-          <div class="w-full flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono">
-            <div>SCORE: <strong id="pacScore" class="text-amber-300 text-sm">0</strong></div>
-            <div>NIVEL: <strong id="pacLevel" class="text-sky-400 text-sm">1</strong></div>
-            <div>VIDAS: <span id="pacLives" class="text-amber-400 tracking-widest">●●●</span></div>
-          </div>
-
-          <div class="relative rounded-xl overflow-hidden border-2 border-sky-700/80 bg-black shadow-lg">
-            <canvas id="pacmanCanvas" width="380" height="420" class="block max-w-full h-auto"></canvas>
-            <!-- Overlay de inicio / Game Over -->
-            <div id="pacOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center gap-3">
-              <div id="pacOverlayTitle" class="text-xl font-black text-amber-300 tracking-widest uppercase">¿LISTO PARA JUGAR?</div>
-              <p id="pacOverlaySubtitle" class="text-xs text-slate-300 max-w-xs">Comé todos los puntos, esquivá a los fantasmas y agarrá las bolas grandes para comértelos en combo.</p>
-
-              <!-- Formulario para guardar puntaje al perder -->
-              <form id="pacSaveScoreForm" onsubmit="guardarPuntajePacman(event)" class="hidden w-full max-w-xs space-y-2 bg-slate-900 p-3 rounded-xl border border-amber-400/50">
-                <label class="block text-[11px] font-bold text-amber-300 uppercase">Guardá tu puntaje en el Ranking</label>
-                <div class="flex gap-1.5">
-                  <input id="pacPlayerName" type="text" maxlength="14" required placeholder="Tu nombre o apodo..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white uppercase focus:outline-none focus:border-amber-400" />
-                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
-                    Guardar
-                  </button>
-                </div>
-              </form>
-
-              <button type="button" onclick="iniciarPartidaPacman()" class="px-6 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg transition">
-                <i class="fa-solid fa-play mr-1.5"></i><span id="pacStartBtnText">Jugar Ahora</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Controles táctiles / click para pantallas chicas -->
-          <div class="grid grid-cols-3 gap-1.5 w-36 select-none pt-1">
-            <div></div>
-            <button type="button" onclick="setPacmanDir(0, -1)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-up"></i></button>
-            <div></div>
-            <button type="button" onclick="setPacmanDir(-1, 0)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-left"></i></button>
-            <button type="button" onclick="setPacmanDir(0, 1)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-down"></i></button>
-            <button type="button" onclick="setPacmanDir(1, 0)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-right"></i></button>
-          </div>
-        </div>
-
-        <!-- Panel Derecho: Ranking de Recepción -->
-        <div class="md:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
-            <h4 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
-              <i class="fa-solid fa-trophy text-amber-400"></i>
-              <span>Top 8 Ranking Recepción</span>
-            </h4>
-            <button type="button" onclick="resetearRankingPacman()" class="text-[10px] text-slate-500 hover:text-rose-400">
-              Reiniciar
-            </button>
-          </div>
-
-          <div id="pacLeaderboardList" class="space-y-1.5 text-xs font-mono">
-            <!-- Renderizado por JS -->
-          </div>
-
-          <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
-            <div class="flex justify-between"><span>Punto chico</span><span class="text-amber-300 font-mono">+10 pts</span></div>
-            <div class="flex justify-between"><span>Bola de poder</span><span class="text-amber-300 font-mono">+50 pts</span></div>
-            <div class="flex justify-between"><span>Cereza bonus</span><span class="text-rose-400 font-mono">+150 pts</span></div>
-            <div class="flex justify-between"><span>Fantasmas combo</span><span class="text-sky-300 font-mono">200/400/800/1600</span></div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 1. ENCABEZADO MINIMALISTA Y DIRECTO -->
-  <header class="bg-argus-900 text-white border-b border-argus-800 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
-      <!-- Marca y Subtítulo -->
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg bg-sky-600 flex items-center justify-center shrink-0">
-          <i class="fa-solid fa-calendar-check text-lg text-white"></i>
-        </div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">ARGUS DIAGNÓSTICO MÉDICO S.A.</h1>
-            <button type="button" onclick="abrirModalPacman()" title="Insert Coin" class="w-5 h-5 rounded-full bg-amber-400/90 hover:bg-amber-300 text-amber-950 font-black text-[10px] flex items-center justify-center shadow-sm border border-amber-200/80 transition transform hover:scale-110 cursor-pointer">
-              $
-            </button>
-          </div>
-          <p class="text-xs text-slate-300">
-            Control de Turnos y Generador de Planilla PDF — <span class="text-sky-300 font-medium">Sede Maschwitz</span>
-            <span class="mx-1.5">•</span>
-            <span id="headerProfesional" class="font-medium text-white">Sin agenda cargada</span>
-          </p>
-        </div>
-      </div>
-
-      <!-- Contadores Compactos y Botones Principales -->
-      <div class="flex flex-wrap items-center justify-between lg:justify-end gap-2">
-        <!-- Resumen compacto -->
-        <div class="flex items-center gap-2 bg-argus-800/90 border border-argus-700 px-3 py-1.5 rounded-lg text-xs">
-          <span>Turnos: <strong id="countTotal" class="text-white font-mono">0</strong></span>
-          <span class="text-slate-500">|</span>
-          <span class="text-amber-300">A Confirmar: <strong id="countPendientes" class="font-mono">0</strong></span>
-          <span class="text-slate-500">|</span>
-          <span class="text-emerald-300">Confirmados: <strong id="countConfirmados" class="font-mono">0</strong></span>
-          <span class="text-slate-500">|</span>
-          <span class="bg-white text-slate-900 px-1.5 py-0.5 rounded font-bold">Libres: <strong id="countBaches" class="font-mono">0</strong></span>
-        </div>
-
-        <!-- Botón Cargar CSV / Excel -->
-        <label for="fileInput" class="cursor-pointer bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
-          <i class="fa-solid fa-file-excel"></i>
-          <span>Cargar Excel / CSV</span>
-          <input id="fileInput" type="file" accept=".csv,.xlsx,.xls,.txt" class="hidden" onchange="handleFileUpload(event)" />
-        </label>
-
-        <!-- Botón Nomenclador de Códigos -->
-        <button type="button" onclick="abrirModalCodigos()" class="bg-argus-800 hover:bg-argus-700 text-sky-200 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg border border-argus-700 transition flex items-center gap-1.5" title="Ver o agregar códigos de prácticas (ej: 185238 Doppler Vasos de Cuello)">
-          <i class="fa-solid fa-barcode"></i>
-          <span>Códigos Prácticas</span>
-        </button>
-
-        <!-- Botón Base de Preparaciones (preps.xlsx) -->
-        <button type="button" onclick="abrirModalPreparaciones()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold px-3 py-2 rounded-lg shadow transition flex items-center gap-1.5" title="Cargar archivo preps.xlsx o editar preparaciones y plantillas">
-          <i class="fa-solid fa-clipboard-list"></i>
-          <span>Preparaciones y Plantillas</span>
-        </button>
-
-        <!-- Botón Descargar Planilla PDF -->
-        <button id="btnHeaderPdf" onclick="descargarPDFDirecto()" class="bg-sky-500 hover:bg-sky-400 active:bg-sky-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5" title="Descarga el PDF con el nombre del profesional y fecha actual">
-          <i class="fa-solid fa-file-pdf"></i>
-          <span>Descargar Planilla PDF</span>
-        </button>
-
-        <!-- Botón Vaciar Agenda -->
-        <button type="button" onclick="resetToDefaultData()" class="bg-argus-800 hover:bg-rose-700 text-slate-200 hover:text-white text-xs font-semibold px-3 py-2 rounded-lg border border-argus-700 hover:border-rose-600 transition flex items-center gap-1.5" title="Vaciar todos los turnos cargados y dejar la agenda en blanco">
-          <i class="fa-solid fa-trash-can"></i>
-          <span>Vaciar Agenda</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- Barra rápida de Nombre de Archivo PDF Dinámico (Profesional + Fecha) -->
-    <div class="bg-argus-800/80 border-t border-argus-800 px-4 sm:px-6 py-2">
-      <div class="max-w-7xl mx-auto flex flex-col md:flex-row md:items-center md:justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2 text-slate-200">
-          <span class="inline-flex items-center gap-1 text-sky-300 font-semibold">
-            <i class="fa-solid fa-user-doctor"></i>
-            <span>Datos de Planilla PDF:</span>
-          </span>
-          <div class="flex items-center gap-1">
-            <span class="text-slate-400">Profesional:</span>
-            <input id="customPdfMedico" type="text" oninput="onManualHeaderOrFilenameChange('header')" placeholder="Se completará al cargar CSV/Excel" class="bg-argus-900/90 border border-argus-700 focus:border-sky-400 rounded px-2 py-0.5 text-xs font-semibold text-white w-48 sm:w-56 focus:outline-none" value="" title="Nombre del Profesional que saldrá en el encabezado y nombre del PDF" />
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="text-slate-400">Fecha:</span>
-            <input id="customPdfFecha" type="text" oninput="onManualHeaderOrFilenameChange('header')" placeholder="DD/MM/AAAA" class="bg-argus-900/90 border border-argus-700 focus:border-sky-400 rounded px-2 py-0.5 text-xs font-mono font-semibold text-white w-28 focus:outline-none" value="" title="Fecha que saldrá en el encabezado y nombre del PDF" />
-          </div>
-          <div class="flex items-center gap-1">
-            <span class="text-slate-400">Filial:</span>
-            <input id="customPdfFilial" type="text" oninput="syncPreviewHeaders()" class="bg-argus-900/90 border border-argus-700 focus:border-sky-400 rounded px-2 py-0.5 text-xs text-white w-32 focus:outline-none" value="Sede Maschwitz" title="Filial o sede" />
-          </div>
-        </div>
-
-        <!-- Nombre del archivo PDF en vivo (editable) -->
-        <div class="flex items-center gap-1.5">
-          <span class="text-slate-300 whitespace-nowrap"><i class="fa-solid fa-file-signature text-amber-300 mr-1"></i>Nombre PDF:</span>
-          <input id="customPdfFilename" type="text" oninput="onManualHeaderOrFilenameChange('filename')" class="bg-argus-900 border border-sky-500/60 focus:border-sky-400 rounded px-2.5 py-0.5 text-xs font-mono text-sky-200 w-full md:w-80 focus:outline-none" value="Planilla_Turnos.pdf" title="Podés personalizar el nombre del archivo PDF antes de descargarlo" />
-          <button type="button" onclick="resetAutoFilename()" class="text-[11px] bg-argus-700 hover:bg-argus-600 text-slate-200 px-2 py-0.5 rounded border border-argus-600 transition shrink-0" title="Autogenerar nombre con Profesional + Fecha">
-            Auto
-          </button>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- CONTENIDO PRINCIPAL -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-4">
-
-    <!-- 2. BARRA DE FILTROS LIMPIA (LOS FILTROS SOLICITADOS + PROFESIONAL) -->
-    <section class="bg-white rounded-xl shadow-xs border border-slate-200 p-4">
-      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-100">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-filter text-sky-600 text-xs"></i>
-          <h2 class="text-xs font-bold text-slate-700 uppercase tracking-wider">Filtros de Agenda</h2>
-          <span id="badgeMostrando" class="bg-slate-100 text-slate-700 text-xs font-medium px-2.5 py-0.5 rounded-md">
-            Agenda vacía (0 turnos)
-          </span>
-        </div>
-
-        <button type="button" onclick="clearAllFilters()" class="text-xs font-semibold text-slate-600 hover:text-rose-600 px-2.5 py-1 rounded-md hover:bg-rose-50 transition flex items-center gap-1">
-          <i class="fa-solid fa-xmark"></i>
-          <span>Limpiar Filtros</span>
-        </button>
-      </div>
-
-      <!-- Grilla ordenada con los filtros pedidos -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
-        <!-- 1. Profesional / Médico Actuante -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">1. Profesional / Médico</label>
-          <select id="filterMedico" onchange="applyFilters()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <option value="">Todos los profesionales</option>
-          </select>
-        </div>
-
-        <!-- 2. Fecha de Turno -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">2. Fecha de Turno</label>
-          <input id="filterFecha" type="text" oninput="applyFilters()" placeholder="Ej: 02/11/2026" class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-
-        <!-- 3. Hora Desde y Hora Hasta -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">3. Hora Desde / Hasta</label>
-          <div class="flex items-center gap-1.5">
-            <input id="filterHoraDesde" type="time" onchange="applyFilters()" oninput="applyFilters()" class="w-1/2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-            <span class="text-slate-400 text-xs">-</span>
-            <input id="filterHoraHasta" type="time" onchange="applyFilters()" oninput="applyFilters()" class="w-1/2 px-2 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          </div>
-        </div>
-
-        <!-- 4. Nombre de Paciente -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">4. Nombre de Paciente</label>
-          <input id="filterPaciente" type="text" oninput="applyFilters()" placeholder="Buscar apellido o nombre..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-
-        <!-- 5. DNI -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">5. DNI</label>
-          <input id="filterDni" type="text" oninput="applyFilters()" placeholder="Número de documento..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-
-        <!-- 6. Teléfono -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">6. Teléfono</label>
-          <input id="filterTelefono" type="text" oninput="applyFilters()" placeholder="Ej: 3484, 11..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-mono text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-
-        <!-- 7. Práctica (Selector + Búsqueda) -->
-        <div class="sm:col-span-2">
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">7. Práctica Médica</label>
-          <div class="flex gap-1.5">
-            <select id="filterPracticaSelect" onchange="applyFilters()" class="w-3/5 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-              <option value="">Todas las prácticas</option>
-            </select>
-            <input id="filterPracticaText" type="text" oninput="applyFilters()" placeholder="O escribir práctica..." class="w-2/5 px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-          </div>
-        </div>
-
-        <!-- 8. Observaciones -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">8. Observaciones</label>
-          <input id="filterObservaciones" type="text" oninput="applyFilters()" placeholder="Ej: ayuno, ome, prep, wsp..." class="w-full px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500" />
-        </div>
-
-        <!-- 9. Estado de Confirmación -->
-        <div>
-          <label class="block text-[11px] font-semibold text-slate-500 uppercase mb-1">9. Estado del Turno</label>
-          <select id="filterEstado" onchange="applyFilters()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-lg text-xs font-medium text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-sky-500">
-            <option value="">Todos los estados</option>
-            <option value="A Confirmar">A Confirmar</option>
-            <option value="Confirmado">Confirmado</option>
-            <option value="Cancelado">Cancelado</option>
-          </select>
-        </div>
-      </div>
-
-      <!-- BARRA DE CONTROL DE BACHES ("TURNO DISPONIBLE") OPTIMIZADA PARA BLANCO Y NEGRO -->
-      <div class="mt-3 pt-3 border-t border-slate-200 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5 bg-slate-50 p-2.5 rounded-lg border border-slate-200">
-        <div class="flex flex-wrap items-center gap-3">
-          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
-            <input id="toggleMostrarBaches" type="checkbox" checked onchange="applyFilters()" class="w-4 h-4 accent-slate-900 rounded cursor-pointer" />
-            <span class="bg-slate-900 text-white text-[11px] font-bold px-2 py-0.5 rounded uppercase tracking-wider">
-              <i class="fa-regular fa-clock mr-1"></i>Detectar "TURNO DISPONIBLE" (Modo ByN)
-            </span>
-          </label>
-
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-slate-600 font-medium">Bache mínimo:</span>
-            <select id="selectMinBache" onchange="applyFilters()" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-mono font-bold text-slate-900 focus:outline-none">
-              <option value="10" selected>10 min o más</option>
-              <option value="15">15 min o más</option>
-              <option value="20">20 min o más</option>
-              <option value="30">30 min o más</option>
-            </select>
-          </div>
-
-          <div class="flex items-center gap-1.5 text-xs">
-            <span class="text-slate-600 font-medium">Visualización:</span>
-            <select id="selectModoSubdivision" onchange="applyFilters()" class="bg-white border border-slate-300 rounded px-2 py-1 text-xs font-semibold text-slate-900 focus:outline-none">
-              <option value="bloque" selected>Bloque entero (ej: 12:20 - 13:00)</option>
-              <option value="10">Fraccionar en turnos de 10 min</option>
-              <option value="15">Fraccionar en turnos de 15 min</option>
-              <option value="20">Fraccionar en turnos de 20 min</option>
-            </select>
-          </div>
-
-          <label class="inline-flex items-center gap-1.5 text-xs text-slate-700 cursor-pointer select-none" title="Si marcás un turno como Cancelado, ese horario queda libre como Turno Disponible">
-            <input id="toggleCanceladoComoBache" type="checkbox" checked onchange="applyFilters()" class="w-3.5 h-3.5 accent-slate-900 rounded cursor-pointer" />
-            <span>Liberar horarios "Cancelados"</span>
-          </label>
-        </div>
-
-        <div id="resumenBachesDia" class="text-xs font-mono text-slate-700 bg-white px-2.5 py-1 rounded border border-slate-300">
-          Sin archivo cargado
-        </div>
-      </div>
-    </section>
-
-    <!-- 3. SELECTOR DE PESTAÑAS -->
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200">
-      <div class="flex flex-wrap gap-2">
-        <button type="button" id="tabBtnTurnos" onclick="switchTab('turnos')" class="px-4 py-2.5 text-xs sm:text-sm font-bold border-b-2 border-sky-600 text-sky-700 bg-white rounded-t-lg flex items-center gap-2">
-          <i class="fa-solid fa-table-list"></i>
-          <span>1. Control de Turnos</span>
-        </button>
-        <button type="button" id="tabBtnPdf" onclick="switchTab('pdf')" class="px-4 py-2.5 text-xs sm:text-sm font-medium border-b-2 border-transparent text-slate-600 hover:text-slate-900 flex items-center gap-2">
-          <i class="fa-solid fa-file-pdf text-rose-600"></i>
-          <span>2. Vista Previa Planilla PDF</span>
-        </button>
-      </div>
-
-      <div class="flex items-center gap-2 text-xs text-slate-500 pb-1">
-        <span>Archivo activo: <strong id="labelOrigenDatos" class="text-slate-800 font-semibold">Ningún archivo cargado</strong></span>
-      </div>
-    </div>
-
-    <!-- =================================================================== -->
-    <!-- PESTAÑA 1: CONTROL DE TURNOS (TABLA ADMINISTRATIVA LIMPIA)          -->
-    <!-- =================================================================== -->
-    <section id="tabContentTurnos" class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
-      <!-- BARRA DE MODO DE MENSAJE AUTOMÁTICO (CONFIRMAR / REASIGNAR / ANULAR) -->
-      <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 space-y-2.5">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="text-xs font-bold text-slate-700 uppercase tracking-wide flex items-center gap-1.5">
-              <i class="fa-solid fa-wand-magic-sparkles text-sky-600"></i>
-              <span>Modo de Mensaje:</span>
-            </span>
-            <div class="inline-flex rounded-lg border border-slate-300 bg-white p-0.5 shadow-2xs">
-              <button type="button" id="btnModeConfirmar" onclick="setMessageMode('confirmar')" class="px-3 py-1.5 rounded-md text-xs font-bold bg-sky-600 text-white transition flex items-center gap-1.5">
-                <i class="fa-solid fa-circle-check"></i>
-                <span>Confirmar</span>
-              </button>
-              <button type="button" id="btnModeReasignar" onclick="setMessageMode('reasignar')" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-amber-50 hover:text-amber-800 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-calendar-day"></i>
-                <span>Reasignar</span>
-              </button>
-              <button type="button" id="btnModeAnular" onclick="setMessageMode('anular')" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600 hover:bg-rose-50 hover:text-rose-800 transition flex items-center gap-1.5">
-                <i class="fa-solid fa-ban"></i>
-                <span>Anular</span>
-              </button>
-            </div>
-          </div>
-
-          <button type="button" onclick="abrirModalPlantillasDirecto()" class="text-xs font-semibold text-sky-700 hover:text-sky-900 hover:underline flex items-center gap-1 self-start sm:self-auto">
-            <i class="fa-regular fa-pen-to-square"></i>
-            <span>Editar textos de las 3 plantillas</span>
-          </button>
-        </div>
-
-        <!-- PANEL CONTEXTUAL: MODO REASIGNAR -->
-        <div id="panelConfigReasignar" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-3 space-y-2.5 text-xs">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-bold text-amber-950 uppercase text-[11px]">Tipo de Reasignación:</span>
-              <div class="inline-flex rounded-lg border border-amber-300 bg-white p-0.5">
-                <button type="button" id="btnReasigConHorario" onclick="setReasignarSubMode('con_horario')" class="px-2.5 py-1 rounded text-[11px] font-bold bg-amber-600 text-white transition">
-                  Con nueva fecha y hora
-                </button>
-                <button type="button" id="btnReasigSinHorario" onclick="setReasignarSubMode('a_coordinar')" class="px-2.5 py-1 rounded text-[11px] font-bold text-slate-600 hover:bg-amber-50 transition">
-                  Sin horario (a coordinar)
-                </button>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-slate-600 cursor-pointer select-none" title="Si lo tildás, oculta de la lista los turnos fuera de la franja horaria">
+                  <input id="masivoSoloFranjaCheck" type="checkbox" onchange="renderMasivoTurnosList()" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
+                  <span>Solo ver franja</span>
+                </label>
+                <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                  Con mail (CCO): <strong id="masivoCountConMail">0</strong>
+                </span>
               </div>
             </div>
 
@@ -3517,24 +3058,23 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
 
     function abrirModalMailMasivo() {
       if (allTurnos.length === 0) {
-        showToast('Primero cargá una agenda (CSV/Excel) para filtrar los pacientes por franja horaria.', 'error');
+        showToast('Primero cargá una agenda (CSV/Excel) para seleccionar los pacientes.', 'error');
         return;
       }
 
-      // Pre-completar filtros si el usuario ya tenía hora/fecha/médico filtrados
-      const fDesde = document.getElementById('filterHoraDesde')?.value || '09:00';
-      const fHasta = document.getElementById('filterHoraHasta')?.value || '15:00';
-      const fFecha = document.getElementById('filterFecha')?.value.trim() || document.getElementById('customPdfFecha')?.value.trim() || '';
       const fMed = document.getElementById('filterMedico')?.value || document.getElementById('customPdfMedico')?.value.trim() || '';
 
       const inDesde = document.getElementById('masivoHoraDesde');
       const inHasta = document.getElementById('masivoHoraHasta');
       const inFecha = document.getElementById('masivoFecha');
       const inServ = document.getElementById('masivoServicio');
+      const soloFranjaChk = document.getElementById('masivoSoloFranjaCheck');
 
-      if (inDesde) inDesde.value = fDesde;
-      if (inHasta) inHasta.value = fHasta;
-      if (inFecha) inFecha.value = fFecha;
+      // Sin valores por defecto de horario ni fecha al abrir
+      if (inDesde) inDesde.value = '';
+      if (inHasta) inHasta.value = '';
+      if (inFecha) inFecha.value = '';
+      if (soloFranjaChk) soloFranjaChk.checked = false;
 
       if (inServ) {
         if (fMed && normalizeText(fMed) !== 'sin profesional') {
@@ -3546,7 +3086,9 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         }
       }
 
-      actualizarListaMailMasivo(true);
+      masivoSelectedIds.clear();
+      actualizarListaMailMasivo(false);
+      actualizarTextoMailMasivo();
 
       const modal = document.getElementById('modalMailMasivo');
       if (modal) {
@@ -3571,27 +3113,70 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       actualizarTextoMailMasivo();
     }
 
-    function actualizarListaMailMasivo(selectAllMatches = true) {
-      const desdeStr = document.getElementById('masivoHoraDesde')?.value || '00:00';
-      const hastaStr = document.getElementById('masivoHoraHasta')?.value || '23:59';
+    function isTurnoEnFranjaMasivo(turno, minDesde, minHasta) {
+      if (minDesde === null && minHasta === null) return true;
+      const tMin = timeToMinutes(turno.horaDesde);
+      if (tMin === null) return false;
+      if (minDesde !== null && tMin < minDesde) return false;
+      if (minHasta !== null && tMin > minHasta) return false;
+      return true;
+    }
+
+    function onMasivoFranjaChange() {
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+
+      if (minDesde !== null || minHasta !== null) {
+        // Selecciona automáticamente todos los turnos dentro de la franja elegida (ej: 10:00 a 13:00)
+        masivoSelectedIds = new Set(
+          masivoCurrentMatches
+            .filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+            .map(t => t.id)
+        );
+      }
+
+      renderMasivoTurnosList();
+      actualizarTextoMailMasivo();
+    }
+
+    function limpiarFranjaMasivo() {
+      const inDesde = document.getElementById('masivoHoraDesde');
+      const inHasta = document.getElementById('masivoHoraHasta');
+      const inFecha = document.getElementById('masivoFecha');
+      const soloFranjaChk = document.getElementById('masivoSoloFranjaCheck');
+      if (inDesde) inDesde.value = '';
+      if (inHasta) inHasta.value = '';
+      if (inFecha) inFecha.value = '';
+      if (soloFranjaChk) soloFranjaChk.checked = false;
+
+      masivoSelectedIds.clear();
+      actualizarListaMailMasivo(false);
+      actualizarTextoMailMasivo();
+    }
+
+    function actualizarListaMailMasivo(selectByRangeIfPresent = false) {
       const fechaFiltro = normalizeText(document.getElementById('masivoFecha')?.value || '');
-      const minDesde = timeToMinutes(desdeStr);
-      const minHasta = timeToMinutes(hastaStr);
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
 
       // Base: si hay turnos filtrados los respeta, si no usa toda la agenda
       const sourceList = filteredTurnos.length > 0 ? filteredTurnos : allTurnos;
 
       masivoCurrentMatches = sourceList.filter(t => {
         if (fechaFiltro && !normalizeText(t.fecha).includes(fechaFiltro)) return false;
-        const tMin = timeToMinutes(t.horaDesde);
-        if (tMin === null) return false;
-        if (minDesde !== null && tMin < minDesde) return false;
-        if (minHasta !== null && tMin > minHasta) return false;
         return true;
       });
 
-      if (selectAllMatches) {
-        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+      if (selectByRangeIfPresent && (minDesde !== null || minHasta !== null)) {
+        masivoSelectedIds = new Set(
+          masivoCurrentMatches
+            .filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+            .map(t => t.id)
+        );
       } else {
         const validSet = new Set(masivoCurrentMatches.map(t => t.id));
         masivoSelectedIds = new Set([...masivoSelectedIds].filter(id => validSet.has(id)));
@@ -3604,35 +3189,53 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     function toggleMasivoPacienteCheck(turnoId, checked) {
       if (checked) masivoSelectedIds.add(turnoId);
       else masivoSelectedIds.delete(turnoId);
-      renderMasivoSummaryAndCco();
+      renderMasivoTurnosList();
     }
 
     function seleccionarTodosMasivo(checked) {
+      const listToToggle = getVisibleMasivoTurnos();
       if (checked) {
-        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+        listToToggle.forEach(t => masivoSelectedIds.add(t.id));
       } else {
-        masivoSelectedIds.clear();
+        listToToggle.forEach(t => masivoSelectedIds.delete(t.id));
       }
       renderMasivoTurnosList();
+    }
+
+    function getVisibleMasivoTurnos() {
+      const soloFranja = document.getElementById('masivoSoloFranjaCheck')?.checked ?? false;
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+
+      if (soloFranja && (minDesde !== null || minHasta !== null)) {
+        return masivoCurrentMatches.filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta));
+      }
+      return masivoCurrentMatches;
     }
 
     function renderMasivoTurnosList() {
       const container = document.getElementById('masivoListaTurnos');
       if (!container) return;
 
-      if (masivoCurrentMatches.length === 0) {
-        container.innerHTML = `<div class="p-4 text-center text-slate-400">No se encontraron turnos en esa franja horaria.</div>`;
+      const visibleList = getVisibleMasivoTurnos();
+      const hasMultipleDates = new Set(masivoCurrentMatches.map(t => t.fecha).filter(Boolean)).size > 1;
+
+      if (visibleList.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-slate-400">No se encontraron turnos con ese criterio.</div>`;
       } else {
-        container.innerHTML = masivoCurrentMatches.map(t => {
+        container.innerHTML = visibleList.map(t => {
           const isChecked = masivoSelectedIds.has(t.id);
           const hasEmail = Boolean(t.email && t.email.includes('@'));
           return `
-            <label class="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-slate-50 cursor-pointer">
+            <label class="flex items-center justify-between gap-2 px-2.5 py-2 cursor-pointer transition ${isChecked ? 'bg-rose-50/80 border-l-4 border-l-rose-500' : 'hover:bg-slate-50 border-l-4 border-l-transparent'}">
               <div class="flex items-center gap-2 min-w-0">
                 <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleMasivoPacienteCheck('${t.id}', this.checked)" class="w-3.5 h-3.5 accent-rose-600 rounded shrink-0" />
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5">
                     <span class="font-mono font-bold text-slate-900">${escapeHtml(t.horaDesde)}</span>
+                    ${hasMultipleDates && t.fecha ? `<span class="text-[10px] font-mono text-slate-500">(${escapeHtml(t.fecha)})</span>` : ''}
                     <span class="font-bold text-slate-800 truncate">${escapeHtml(t.paciente)}</span>
                   </div>
                   <div class="text-[10px] font-mono ${hasEmail ? 'text-sky-700' : 'text-amber-700 font-bold'} truncate">
@@ -3657,6 +3260,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
 
     function renderMasivoSummaryAndCco() {
       const selected = getSelectedMasivoTurnos();
+      const visibleCount = getVisibleMasivoTurnos().length;
       const emailsSet = new Set();
       const sinMail = [];
 
@@ -3672,12 +3276,14 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       const uniqueEmails = Array.from(emailsSet);
 
       const cTot = document.getElementById('masivoCountTotal');
+      const cDisp = document.getElementById('masivoCountDisponibles');
       const cMail = document.getElementById('masivoCountConMail');
       const ccoIn = document.getElementById('masivoCcoInput');
       const sinBox = document.getElementById('masivoSinMailBox');
       const sinList = document.getElementById('masivoSinMailList');
 
       if (cTot) cTot.textContent = selected.length;
+      if (cDisp) cDisp.textContent = visibleCount;
       if (cMail) cMail.textContent = uniqueEmails.length;
       if (ccoIn) ccoIn.value = uniqueEmails.join(', ');
 
@@ -3694,9 +3300,9 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     }
 
     function actualizarTextoMailMasivo() {
-      const desde = document.getElementById('masivoHoraDesde')?.value || '09:00';
-      const hasta = document.getElementById('masivoHoraHasta')?.value || '15:00';
-      const fecha = (document.getElementById('masivoFecha')?.value || '').trim() || (masivoCurrentMatches[0]?.fecha || '');
+      const desde = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hasta = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const fecha = (document.getElementById('masivoFecha')?.value || '').trim();
       const servicio = (document.getElementById('masivoServicio')?.value || '').trim() || 'Servicio de Resonancia Magnética';
       const filial = (document.getElementById('customPdfFilial')?.value || 'Sede Maschwitz').trim();
 
@@ -3705,10 +3311,23 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       const motivo = selMotivo === '__custom__' ? (customMotivo || 'inconvenientes operativos') : selMotivo;
 
       const fechaTxt = fecha ? ` del ${fecha}` : '';
+      let franjaTxt = '';
+      if (desde && hasta) {
+        franjaTxt = ` en la franja horaria de ${desde} a ${hasta} hs${fechaTxt}`;
+      } else if (desde) {
+        franjaTxt = ` a partir de las ${desde} hs${fechaTxt}`;
+      } else if (hasta) {
+        franjaTxt = ` hasta las ${hasta} hs${fechaTxt}`;
+      } else if (fecha) {
+        franjaTxt = ` el día ${fecha}`;
+      } else {
+        franjaTxt = ' en el horario de su turno';
+      }
+
       const subject = `AVISO IMPORTANTE - TURNO ANULADO${fecha ? ` (${fecha})` : ''} - Argus Diagnóstico Médico`;
       const body = `Estimado/a paciente:
 
-Le informamos que por ${motivo}, el ${servicio} de ${filial} no estará operativo en la franja horaria de ${desde} a ${hasta} hs${fechaTxt}, por lo que lamentablemente debemos anular su turno.
+Le informamos que por ${motivo}, el ${servicio} de ${filial} no estará operativo${franjaTxt}, por lo que lamentablemente debemos anular su turno.
 
 *TURNO ANULADO*
 Nos estaremos comunicando con usted durante el transcurso del día para asignarle un nuevo turno a la brevedad.
