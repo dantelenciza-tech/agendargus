@@ -472,6 +472,241 @@
     </div>
   </div>
 
+  <!-- MODAL DE MAIL MASIVO POR FRANJA HORARIA (CCO - COPIA OCULTA) -->
+  <div id="modalMailMasivo" class="fixed inset-0 bg-slate-900/70 z-50 hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-xl shadow-2xl border-2 border-rose-700 max-w-4xl w-full overflow-hidden flex flex-col max-h-[92vh]">
+      <div class="bg-rose-700 text-white px-4 py-3 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-envelopes-bulk text-rose-200"></i>
+          <div>
+            <h3 class="text-sm font-bold uppercase tracking-wide">Envío Masivo de Anulación por Franja Horaria (CCO)</h3>
+            <p class="text-[11px] text-rose-100">Agrupa los mails en Copia Oculta (CCO) para proteger la privacidad de los pacientes.</p>
+          </div>
+        </div>
+        <button type="button" onclick="cerrarModalMailMasivo()" class="text-rose-100 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-base"></i>
+        </button>
+      </div>
+
+      <div class="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
+        <!-- 1. Selección de Franja Horaria, Servicio y Motivo -->
+        <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 space-y-3">
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+            <div>
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Desde</label>
+              <input id="masivoHoraDesde" type="time" value="09:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Hasta</label>
+              <input id="masivoHoraHasta" type="time" value="15:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div>
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Fecha (opcional)</label>
+              <input id="masivoFecha" type="text" oninput="actualizarListaMailMasivo()" placeholder="Todas / DD/MM/AAAA" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div class="col-span-2">
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Equipo / Servicio o Profesional</label>
+              <input id="masivoServicio" type="text" oninput="actualizarTextoMailMasivo()" placeholder="Ej: Servicio de Resonancia Magnética (RMN)" class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-5">
+              <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Motivo de la Suspensión</label>
+              <select id="masivoMotivoSelect" onchange="onMasivoMotivoChange()" class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                <option value="mantenimiento técnico del equipo" selected>Mantenimiento técnico del equipo</option>
+                <option value="una falla técnica en el equipo">Falla técnica en el equipo</option>
+                <option value="ausencia imprevista del profesional">Ausencia imprevista del profesional</option>
+                <option value="motivos de fuerza mayor">Motivos de fuerza mayor</option>
+                <option value="__custom__">Escribir otro motivo...</option>
+              </select>
+            </div>
+            <div class="sm:col-span-4">
+              <input id="masivoMotivoCustom" type="text" oninput="actualizarTextoMailMasivo()" placeholder="Escribí el motivo..." class="hidden w-full px-2.5 py-1.5 bg-white border border-rose-400 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+            <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
+              <button type="button" onclick="seleccionarTodosMasivo(true)" class="text-[11px] font-bold text-rose-800 hover:underline px-1.5">Marcar todos</button>
+              <span class="text-rose-300">|</span>
+              <button type="button" onclick="seleccionarTodosMasivo(false)" class="text-[11px] font-semibold text-slate-600 hover:underline px-1.5">Ninguno</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Resumen de Pacientes Detectados (Con Mail vs Sin Mail) -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+          <div class="lg:col-span-6 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="font-bold text-slate-800 uppercase text-[11px]">
+                <i class="fa-solid fa-users text-rose-600 mr-1"></i>Turnos en la franja (<span id="masivoCountTotal">0</span>)
+              </span>
+              <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
+                Con mail (CCO): <strong id="masivoCountConMail">0</strong>
+              </span>
+            </div>
+
+            <div id="masivoListaTurnos" class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-56 overflow-y-auto bg-white">
+              <!-- Renderizado por JS -->
+            </div>
+
+            <!-- Alerta de pacientes SIN mail para llamar por teléfono -->
+            <div id="masivoSinMailBox" class="hidden bg-amber-50 border border-amber-300 rounded-lg p-2.5 space-y-1">
+              <div class="font-bold text-amber-950 text-[11px] flex items-center gap-1.5">
+                <i class="fa-solid fa-phone-volume text-amber-600"></i>
+                <span>Pacientes SIN correo registrado (avisar por teléfono):</span>
+              </div>
+              <div id="masivoSinMailList" class="text-[11px] text-amber-900 space-y-0.5 max-h-24 overflow-y-auto"></div>
+            </div>
+          </div>
+
+          <!-- 3. Vista previa editable del Mail Masivo + Lista CCO -->
+          <div class="lg:col-span-6 space-y-2.5">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="font-bold text-slate-700 uppercase text-[11px]">Destinatarios en CCO (Copia Oculta)</label>
+                <button type="button" onclick="copiarCcoMasivo()" class="text-[11px] font-bold text-sky-700 hover:text-sky-900 flex items-center gap-1">
+                  <i class="fa-regular fa-copy"></i>
+                  <span>Copiar mails CCO</span>
+                </button>
+              </div>
+              <textarea id="masivoCcoInput" rows="2" readonly placeholder="No hay correos seleccionados en esta franja..." class="w-full p-2 bg-slate-50 border border-slate-300 rounded-lg font-mono text-[11px] text-slate-800 focus:outline-none"></textarea>
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Asunto del Correo Masivo</label>
+              <input id="masivoSubjectInput" type="text" class="w-full px-2.5 py-1.5 border border-slate-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+            </div>
+
+            <div>
+              <label class="block font-bold text-slate-700 uppercase text-[11px] mb-1">Texto del Aviso Masivo (Editable)</label>
+              <textarea id="masivoBodyInput" rows="9" class="w-full p-2.5 border border-slate-300 rounded-lg font-sans text-xs text-slate-900 leading-relaxed focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <label class="flex items-center gap-2 bg-slate-100 border border-slate-300 px-3 py-2 rounded-lg cursor-pointer select-none">
+          <input id="masivoAutoCancelarCheck" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
+          <span class="font-semibold text-slate-800">
+            Al abrir el Webmail o copiar el aviso, marcar automáticamente como <strong>"Cancelado"</strong> todos los turnos tildados en esta franja (y anotar el aviso en Observaciones).
+          </span>
+        </label>
+      </div>
+
+      <div class="px-4 py-3 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <button type="button" onclick="cerrarModalMailMasivo()" class="px-3.5 py-2 rounded-lg border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-white">
+          Cerrar
+        </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="copiarCcoMasivo()" class="bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+            <i class="fa-solid fa-at"></i>
+            <span>1. Copiar CCO</span>
+          </button>
+          <button type="button" onclick="copiarCuerpoMasivo()" class="bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold px-3 py-2 rounded-lg transition flex items-center gap-1.5">
+            <i class="fa-regular fa-copy"></i>
+            <span>2. Copiar Texto</span>
+          </button>
+          <button type="button" onclick="abrirWebmailMasivo()" class="bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold px-4 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+            <i class="fa-solid fa-paper-plane"></i>
+            <span>Abrir Mail Masivo en Webmail Argus</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EASTER EGG: ARGUS-MAN ARCADE (PAC-MAN RETRO CON RANKING Y TECLA ESC) -->
+  <div id="modalPacman" class="fixed inset-0 bg-slate-950/90 z-50 hidden items-center justify-center p-3">
+    <div class="bg-slate-900 text-white rounded-2xl shadow-2xl border-2 border-amber-400/80 max-w-3xl w-full overflow-hidden flex flex-col max-h-[95vh]">
+      <div class="bg-slate-950 px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <span class="w-7 h-7 rounded-full bg-amber-400 text-slate-950 font-black flex items-center justify-center text-sm shadow">
+            <i class="fa-solid fa-ghost"></i>
+          </span>
+          <div>
+            <h3 class="text-sm font-extrabold tracking-wider text-amber-300 uppercase">ARGUS-MAN ARCADE</h3>
+            <p class="text-[10px] text-slate-400">Flechas / WASD para moverte • Apretá <kbd class="px-1 py-0.5 bg-slate-800 border border-slate-700 rounded text-amber-300 font-mono">ESC</kbd> para cerrar rápido</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="btnPacMute" onclick="togglePacmanMute()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700" title="Silenciar / Activar sonido">
+            <i class="fa-solid fa-volume-high"></i>
+          </button>
+          <button type="button" onclick="cerrarModalPacman()" class="px-3 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold">
+            Salir (ESC)
+          </button>
+        </div>
+      </div>
+
+      <div class="p-4 overflow-y-auto grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        <!-- Tablero del Juego -->
+        <div class="md:col-span-7 flex flex-col items-center gap-2.5">
+          <div class="w-full flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono">
+            <div>SCORE: <strong id="pacScore" class="text-amber-300 text-sm">0</strong></div>
+            <div>NIVEL: <strong id="pacLevel" class="text-sky-400 text-sm">1</strong></div>
+            <div>VIDAS: <span id="pacLives" class="text-amber-400 tracking-widest">●●●</span></div>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden border-2 border-sky-700/80 bg-black shadow-lg">
+            <canvas id="pacmanCanvas" width="380" height="420" class="block max-w-full h-auto"></canvas>
+            <!-- Overlay de inicio / Game Over -->
+            <div id="pacOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center gap-3">
+              <div id="pacOverlayTitle" class="text-xl font-black text-amber-300 tracking-widest uppercase">¿LISTO PARA JUGAR?</div>
+              <p id="pacOverlaySubtitle" class="text-xs text-slate-300 max-w-xs">Comé todos los puntos, esquivá a los fantasmas y agarrá las bolas grandes para comértelos en combo.</p>
+
+              <!-- Formulario para guardar puntaje al perder -->
+              <form id="pacSaveScoreForm" onsubmit="guardarPuntajePacman(event)" class="hidden w-full max-w-xs space-y-2 bg-slate-900 p-3 rounded-xl border border-amber-400/50">
+                <label class="block text-[11px] font-bold text-amber-300 uppercase">Guardá tu puntaje en el Ranking</label>
+                <div class="flex gap-1.5">
+                  <input id="pacPlayerName" type="text" maxlength="14" required placeholder="Tu nombre o apodo..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white uppercase focus:outline-none focus:border-amber-400" />
+                  <button type="submit" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                    Guardar
+                  </button>
+                </div>
+              </form>
+
+              <button type="button" onclick="iniciarPartidaPacman()" class="px-6 py-2.5 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg transition">
+                <i class="fa-solid fa-play mr-1.5"></i><span id="pacStartBtnText">Jugar Ahora</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Controles táctiles / click para pantallas chicas -->
+          <div class="grid grid-cols-3 gap-1.5 w-36 select-none pt-1">
+            <div></div>
+            <button type="button" onclick="setPacmanDir(0, -1)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-up"></i></button>
+            <div></div>
+            <button type="button" onclick="setPacmanDir(-1, 0)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-left"></i></button>
+            <button type="button" onclick="setPacmanDir(0, 1)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-down"></i></button>
+            <button type="button" onclick="setPacmanDir(1, 0)" class="bg-slate-800 hover:bg-slate-700 active:bg-amber-400 active:text-slate-950 border border-slate-700 rounded-lg py-2 text-sm font-bold"><i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+        </div>
+
+        <!-- Panel Derecho: Ranking de Recepción -->
+        <div class="md:col-span-5 bg-slate-950 border border-slate-800 rounded-xl p-3.5 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h4 class="text-xs font-extrabold text-amber-300 uppercase tracking-wider flex items-center gap-1.5">
+              <i class="fa-solid fa-trophy text-amber-400"></i>
+              <span>Top 8 Ranking Recepción</span>
+            </h4>
+            <button type="button" onclick="resetearRankingPacman()" class="text-[10px] text-slate-500 hover:text-rose-400">
+              Reiniciar
+            </button>
+          </div>
+
+          <div id="pacLeaderboardList" class="space-y-1.5 text-xs font-mono">
+            <!-- Renderizado por JS -->
+          </div>
+
+          <div class="pt-2 border-t border-slate-800 text-[11px] text-slate-400 space-y-1">
+            <div class="flex justify-between"><span>Punto chico</span><span class="text-amber-300 font-mono">+10 pts</span></div>
+            <div class="flex justify-between"><span>Bola de poder</span><span class="text-amber-300 font-mono">+50 pts</span></div>
+            <div class="flex justify-between"><span>Cereza bonus</span><span class="text-rose-400 font-mono">+150 pts</span></div>
+            <div class="flex justify-between"><span>Fantasmas combo</span><span class="text-sky-300 font-mono">200/400/800/1600</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 1. ENCABEZADO MINIMALISTA Y DIRECTO -->
   <header class="bg-argus-900 text-white border-b border-argus-800 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -483,6 +718,9 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="font-bold text-base sm:text-lg tracking-tight text-white">ARGUS DIAGNÓSTICO MÉDICO S.A.</h1>
+            <button type="button" onclick="abrirModalPacman()" title="Insert Coin" class="w-5 h-5 rounded-full bg-amber-400/90 hover:bg-amber-300 text-amber-950 font-black text-[10px] flex items-center justify-center shadow-sm border border-amber-200/80 transition transform hover:scale-110 cursor-pointer">
+              $
+            </button>
           </div>
           <p class="text-xs text-slate-300">
             Control de Turnos y Generador de Planilla PDF — <span class="text-sky-300 font-medium">Sede Maschwitz</span>
@@ -829,10 +1067,16 @@
             <input id="inputMotivoAnularCustom" type="text" oninput="onMotivoChange('anular')" placeholder="Ej: por inconveniente técnico..." class="hidden bg-white border border-rose-400 rounded-md px-2.5 py-1 text-xs text-slate-900 w-52 focus:outline-none focus:ring-1 focus:ring-rose-500" />
           </div>
 
-          <label class="inline-flex items-center gap-1.5 font-semibold text-rose-950 cursor-pointer select-none">
-            <input id="checkAnularAutoCancelar" type="checkbox" checked onchange="anularAutoCancelar = this.checked" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
-            <span>Marcar automáticamente como "Cancelado" al copiar / enviar Webmail</span>
-          </label>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-1.5 font-semibold text-rose-950 cursor-pointer select-none">
+              <input id="checkAnularAutoCancelar" type="checkbox" checked onchange="anularAutoCancelar = this.checked" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
+              <span>Pasar a "Cancelado" al enviar</span>
+            </label>
+            <button type="button" onclick="abrirModalMailMasivo()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5" title="Anular toda una franja horaria (ej: RMN de 09:00 a 15:00) y enviar un solo correo masivo en CCO">
+              <i class="fa-solid fa-envelopes-bulk"></i>
+              <span>Mail Masivo por Franja (CCO)</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -3264,6 +3508,904 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
     }
+
+    // =========================================================================
+    // MAIL MASIVO POR FRANJA HORARIA (CCO - COPIA OCULTA PARA MANTENIMIENTO RMN)
+    // =========================================================================
+    let masivoSelectedIds = new Set();
+    let masivoCurrentMatches = [];
+
+    function abrirModalMailMasivo() {
+      if (allTurnos.length === 0) {
+        showToast('Primero cargá una agenda (CSV/Excel) para filtrar los pacientes por franja horaria.', 'error');
+        return;
+      }
+
+      // Pre-completar filtros si el usuario ya tenía hora/fecha/médico filtrados
+      const fDesde = document.getElementById('filterHoraDesde')?.value || '09:00';
+      const fHasta = document.getElementById('filterHoraHasta')?.value || '15:00';
+      const fFecha = document.getElementById('filterFecha')?.value.trim() || document.getElementById('customPdfFecha')?.value.trim() || '';
+      const fMed = document.getElementById('filterMedico')?.value || document.getElementById('customPdfMedico')?.value.trim() || '';
+
+      const inDesde = document.getElementById('masivoHoraDesde');
+      const inHasta = document.getElementById('masivoHoraHasta');
+      const inFecha = document.getElementById('masivoFecha');
+      const inServ = document.getElementById('masivoServicio');
+
+      if (inDesde) inDesde.value = fDesde;
+      if (inHasta) inHasta.value = fHasta;
+      if (inFecha) inFecha.value = fFecha;
+
+      if (inServ) {
+        if (fMed && normalizeText(fMed) !== 'sin profesional') {
+          inServ.value = fMed;
+        } else if (filteredTurnos.length > 0) {
+          inServ.value = resolveProfesionalOEquipo(filteredTurnos[0]).nombre;
+        } else {
+          inServ.value = 'Servicio de Resonancia Magnética';
+        }
+      }
+
+      actualizarListaMailMasivo(true);
+
+      const modal = document.getElementById('modalMailMasivo');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function cerrarModalMailMasivo() {
+      const modal = document.getElementById('modalMailMasivo');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function onMasivoMotivoChange() {
+      const sel = document.getElementById('masivoMotivoSelect');
+      const customIn = document.getElementById('masivoMotivoCustom');
+      if (!sel || !customIn) return;
+      customIn.classList.toggle('hidden', sel.value !== '__custom__');
+      actualizarTextoMailMasivo();
+    }
+
+    function actualizarListaMailMasivo(selectAllMatches = true) {
+      const desdeStr = document.getElementById('masivoHoraDesde')?.value || '00:00';
+      const hastaStr = document.getElementById('masivoHoraHasta')?.value || '23:59';
+      const fechaFiltro = normalizeText(document.getElementById('masivoFecha')?.value || '');
+      const minDesde = timeToMinutes(desdeStr);
+      const minHasta = timeToMinutes(hastaStr);
+
+      // Base: si hay turnos filtrados los respeta, si no usa toda la agenda
+      const sourceList = filteredTurnos.length > 0 ? filteredTurnos : allTurnos;
+
+      masivoCurrentMatches = sourceList.filter(t => {
+        if (fechaFiltro && !normalizeText(t.fecha).includes(fechaFiltro)) return false;
+        const tMin = timeToMinutes(t.horaDesde);
+        if (tMin === null) return false;
+        if (minDesde !== null && tMin < minDesde) return false;
+        if (minHasta !== null && tMin > minHasta) return false;
+        return true;
+      });
+
+      if (selectAllMatches) {
+        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+      } else {
+        const validSet = new Set(masivoCurrentMatches.map(t => t.id));
+        masivoSelectedIds = new Set([...masivoSelectedIds].filter(id => validSet.has(id)));
+      }
+
+      renderMasivoTurnosList();
+      actualizarTextoMailMasivo();
+    }
+
+    function toggleMasivoPacienteCheck(turnoId, checked) {
+      if (checked) masivoSelectedIds.add(turnoId);
+      else masivoSelectedIds.delete(turnoId);
+      renderMasivoSummaryAndCco();
+    }
+
+    function seleccionarTodosMasivo(checked) {
+      if (checked) {
+        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+      } else {
+        masivoSelectedIds.clear();
+      }
+      renderMasivoTurnosList();
+    }
+
+    function renderMasivoTurnosList() {
+      const container = document.getElementById('masivoListaTurnos');
+      if (!container) return;
+
+      if (masivoCurrentMatches.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-slate-400">No se encontraron turnos en esa franja horaria.</div>`;
+      } else {
+        container.innerHTML = masivoCurrentMatches.map(t => {
+          const isChecked = masivoSelectedIds.has(t.id);
+          const hasEmail = Boolean(t.email && t.email.includes('@'));
+          return `
+            <label class="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-slate-50 cursor-pointer">
+              <div class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleMasivoPacienteCheck('${t.id}', this.checked)" class="w-3.5 h-3.5 accent-rose-600 rounded shrink-0" />
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5">
+                    <span class="font-mono font-bold text-slate-900">${escapeHtml(t.horaDesde)}</span>
+                    <span class="font-bold text-slate-800 truncate">${escapeHtml(t.paciente)}</span>
+                  </div>
+                  <div class="text-[10px] font-mono ${hasEmail ? 'text-sky-700' : 'text-amber-700 font-bold'} truncate">
+                    ${hasEmail ? escapeHtml(t.email) : `Sin email • Tel: ${escapeHtml(t.telefono || 'S/D')}`}
+                  </div>
+                </div>
+              </div>
+              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${t.estado === 'Cancelado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}">
+                ${escapeHtml(t.estado)}
+              </span>
+            </label>
+          `;
+        }).join('');
+      }
+
+      renderMasivoSummaryAndCco();
+    }
+
+    function getSelectedMasivoTurnos() {
+      return masivoCurrentMatches.filter(t => masivoSelectedIds.has(t.id));
+    }
+
+    function renderMasivoSummaryAndCco() {
+      const selected = getSelectedMasivoTurnos();
+      const emailsSet = new Set();
+      const sinMail = [];
+
+      selected.forEach(t => {
+        const cleanMail = String(t.email || '').trim();
+        if (cleanMail && cleanMail.includes('@')) {
+          emailsSet.add(cleanMail);
+        } else {
+          sinMail.push(t);
+        }
+      });
+
+      const uniqueEmails = Array.from(emailsSet);
+
+      const cTot = document.getElementById('masivoCountTotal');
+      const cMail = document.getElementById('masivoCountConMail');
+      const ccoIn = document.getElementById('masivoCcoInput');
+      const sinBox = document.getElementById('masivoSinMailBox');
+      const sinList = document.getElementById('masivoSinMailList');
+
+      if (cTot) cTot.textContent = selected.length;
+      if (cMail) cMail.textContent = uniqueEmails.length;
+      if (ccoIn) ccoIn.value = uniqueEmails.join(', ');
+
+      if (sinBox && sinList) {
+        if (sinMail.length > 0) {
+          sinBox.classList.remove('hidden');
+          sinList.innerHTML = sinMail.map(t =>
+            `<div>• <strong>${escapeHtml(t.horaDesde)}</strong> — ${escapeHtml(t.paciente)} (${escapeHtml(t.telefono || 'Sin teléfono')})</div>`
+          ).join('');
+        } else {
+          sinBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function actualizarTextoMailMasivo() {
+      const desde = document.getElementById('masivoHoraDesde')?.value || '09:00';
+      const hasta = document.getElementById('masivoHoraHasta')?.value || '15:00';
+      const fecha = (document.getElementById('masivoFecha')?.value || '').trim() || (masivoCurrentMatches[0]?.fecha || '');
+      const servicio = (document.getElementById('masivoServicio')?.value || '').trim() || 'Servicio de Resonancia Magnética';
+      const filial = (document.getElementById('customPdfFilial')?.value || 'Sede Maschwitz').trim();
+
+      const selMotivo = document.getElementById('masivoMotivoSelect')?.value || 'mantenimiento técnico del equipo';
+      const customMotivo = (document.getElementById('masivoMotivoCustom')?.value || '').trim();
+      const motivo = selMotivo === '__custom__' ? (customMotivo || 'inconvenientes operativos') : selMotivo;
+
+      const fechaTxt = fecha ? ` del ${fecha}` : '';
+      const subject = `AVISO IMPORTANTE - TURNO ANULADO${fecha ? ` (${fecha})` : ''} - Argus Diagnóstico Médico`;
+      const body = `Estimado/a paciente:
+
+Le informamos que por ${motivo}, el ${servicio} de ${filial} no estará operativo en la franja horaria de ${desde} a ${hasta} hs${fechaTxt}, por lo que lamentablemente debemos anular su turno.
+
+*TURNO ANULADO*
+Nos estaremos comunicando con usted durante el transcurso del día para asignarle un nuevo turno a la brevedad.
+
+En caso de desear reprogramarlo o comunicarse antes, puede hacerlo por las siguientes vías de atención:
+- La Central Única de Turnos: 114014-8900
+- Vía Whatsapp: 115008-8880
+- Nuestra página web www.argus.com.ar
+
+Pedimos disculpas por las molestias ocasionadas.
+Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
+
+      const subIn = document.getElementById('masivoSubjectInput');
+      const bodyIn = document.getElementById('masivoBodyInput');
+      if (subIn) subIn.value = subject;
+      if (bodyIn) bodyIn.value = body;
+    }
+
+    function aplicarCancelacionMasivaSiCorresponde() {
+      const autoCancel = document.getElementById('masivoAutoCancelarCheck')?.checked ?? false;
+      if (!autoCancel) return 0;
+
+      const selected = getSelectedMasivoTurnos();
+      let count = 0;
+      selected.forEach(sel => {
+        const real = findTurnoById(sel.id);
+        if (real) {
+          real.estado = 'Cancelado';
+          const nota = 'Aviso masivo de anulación enviado';
+          if (!normalizeText(real.observaciones).includes('anulacion')) {
+            real.observaciones = real.observaciones ? `${real.observaciones} | ${nota}` : nota;
+          }
+          count++;
+        }
+      });
+      if (count > 0) {
+        applyFilters();
+        renderMasivoTurnosList();
+      }
+      return count;
+    }
+
+    function copiarCcoMasivo() {
+      const cco = document.getElementById('masivoCcoInput')?.value.trim() || '';
+      if (!cco) {
+        showToast('No hay correos seleccionados en esta franja horaria.', 'error');
+        return;
+      }
+      copyTextToClipboard(cco);
+      showToast('Lista de mails para CCO (Copia Oculta) copiada al portapapeles.', 'success');
+    }
+
+    function copiarCuerpoMasivo() {
+      const body = document.getElementById('masivoBodyInput')?.value || '';
+      if (!body) return;
+      copyTextToClipboard(body);
+      const cancelados = aplicarCancelacionMasivaSiCorresponde();
+      showToast(`Texto masivo copiado${cancelados > 0 ? ` y ${cancelados} turno(s) marcados como Cancelado` : ''}.`, 'success');
+    }
+
+    function abrirWebmailMasivo() {
+      const cco = document.getElementById('masivoCcoInput')?.value.trim() || '';
+      const subject = document.getElementById('masivoSubjectInput')?.value.trim() || '';
+      const body = document.getElementById('masivoBodyInput')?.value || '';
+
+      if (!cco) {
+        showToast('No hay pacientes con correo en la franja seleccionada. Podés copiar el texto o llamar a los que figuran sin mail.', 'error');
+        return;
+      }
+
+      // Copiar el CCO al portapapeles como respaldo por si Roundcube recorta _bcc en listas muy largas
+      copyTextToClipboard(cco);
+      const cancelados = aplicarCancelacionMasivaSiCorresponde();
+
+      const url = `https://webmail.argus.com.ar/?_task=mail&_action=compose&_bcc=${encodeURIComponent(cco)}&_subject=${encodeURIComponent(subject)}&_body=${encodeURIComponent(body)}`;
+      window.open(url, '_blank', 'noopener,noreferrer');
+
+      showToast(`Abriendo Webmail Argus con ${cco.split(',').length} mail(s) en CCO (también copiados al portapapeles)${cancelados > 0 ? `. ${cancelados} turno(s) pasados a Cancelado.` : '.'}`, 'success');
+    }
+
+    // =========================================================================
+    // ARGUS-MAN ARCADE (PAC-MAN RETRO + SONIDO WEB AUDIO + RANKING + TECLA ESC)
+    // =========================================================================
+    const PAC_STORAGE_KEY = 'argus_pacman_scores_v1';
+    const PAC_TILE = 20;
+    const PAC_COLS = 19;
+    const PAC_ROWS = 21;
+
+    // 1=Pared, 0=Punto, 3=Poder, 2=Vacío, 4=Puerta casa fantasmas, 5=Interior casa
+    const PAC_BASE_MAP = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,3,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,3,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,1,1,1,0,1,1,1,2,1,2,1,1,1,0,1,1,1,1],
+      [2,2,2,1,0,1,2,2,2,2,2,2,2,1,0,1,2,2,2],
+      [1,1,1,1,0,1,2,1,1,4,1,1,2,1,0,1,1,1,1],
+      [2,2,2,2,0,2,2,1,5,5,5,1,2,2,0,2,2,2,2],
+      [1,1,1,1,0,1,2,1,1,1,1,1,2,1,0,1,1,1,1],
+      [2,2,2,1,0,1,2,2,2,2,2,2,2,1,0,1,2,2,2],
+      [1,1,1,1,0,1,2,1,1,1,1,1,2,1,0,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,3,0,1,0,0,0,0,0,2,0,0,0,0,0,1,0,3,1],
+      [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    let pacModalOpen = false;
+    let pacRunning = false;
+    let pacRafId = null;
+    let pacLastTime = 0;
+    let pacMuted = false;
+    let pacAudioCtx = null;
+
+    let pacMap = [];
+    let pacScore = 0;
+    let pacLevel = 1;
+    let pacLives = 3;
+    let pacFrightTimer = 0;
+    let pacGhostCombo = 0;
+    let pacCherryTimer = 0;
+    let pacCherryActive = false;
+    let pacMouthPhase = 0;
+
+    let pacPlayer = { x: 9, y: 15, dx: 0, dy: 0, nextDx: -1, nextDy: 0 };
+    let pacGhosts = [];
+
+    function playPacTone(freq, duration, type = 'square', gainVal = 0.05) {
+      if (pacMuted) return;
+      try {
+        if (!pacAudioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          pacAudioCtx = new AC();
+        }
+        if (pacAudioCtx.state === 'suspended') pacAudioCtx.resume();
+        const osc = pacAudioCtx.createOscillator();
+        const gain = pacAudioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, pacAudioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, pacAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, pacAudioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(pacAudioCtx.destination);
+        osc.start();
+        osc.stop(pacAudioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function togglePacmanMute() {
+      pacMuted = !pacMuted;
+      const btn = document.getElementById('btnPacMute');
+      if (btn) {
+        btn.innerHTML = pacMuted
+          ? '<i class="fa-solid fa-volume-xmark text-rose-400"></i>'
+          : '<i class="fa-solid fa-volume-high"></i>';
+      }
+    }
+
+    function abrirModalPacman() {
+      const modal = document.getElementById('modalPacman');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      pacModalOpen = true;
+      renderPacmanLeaderboard();
+      if (!pacMap.length) {
+        pacMap = PAC_BASE_MAP.map(r => [...r]);
+        resetPacmanEntities();
+      }
+      drawPacmanFrame();
+    }
+
+    function cerrarModalPacman() {
+      const modal = document.getElementById('modalPacman');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+      pacModalOpen = false;
+      pacRunning = false;
+      if (pacRafId) {
+        cancelAnimationFrame(pacRafId);
+        pacRafId = null;
+      }
+    }
+
+    function resetPacmanEntities() {
+      pacPlayer = { x: 9, y: 15, dx: 0, dy: 0, nextDx: -1, nextDy: 0 };
+      pacGhosts = [
+        { name: 'Blinky', color: '#ef4444', x: 9, y: 7, dx: 1, dy: 0, homeX: 9, homeY: 9, mode: 'chase' },
+        { name: 'Pinky',  color: '#f472b6', x: 8, y: 9, dx: 0, dy: -1, homeX: 8, homeY: 9, mode: 'house', releaseDelay: 1.5 },
+        { name: 'Inky',   color: '#38bdf8', x: 9, y: 9, dx: 0, dy: -1, homeX: 9, homeY: 9, mode: 'house', releaseDelay: 3.5 },
+        { name: 'Clyde',  color: '#fb923c', x: 10, y: 9, dx: 0, dy: -1, homeX: 10, homeY: 9, mode: 'house', releaseDelay: 5.5 }
+      ];
+      pacFrightTimer = 0;
+      pacGhostCombo = 0;
+    }
+
+    function iniciarPartidaPacman() {
+      pacScore = 0;
+      pacLevel = 1;
+      pacLives = 3;
+      pacCherryTimer = 8;
+      pacCherryActive = false;
+      pacMap = PAC_BASE_MAP.map(r => [...r]);
+      resetPacmanEntities();
+      updatePacmanHud();
+
+      const overlay = document.getElementById('pacOverlay');
+      const form = document.getElementById('pacSaveScoreForm');
+      if (overlay) overlay.classList.add('hidden');
+      if (form) form.classList.add('hidden');
+
+      playPacTone(523, 0.12, 'triangle', 0.06);
+      setTimeout(() => playPacTone(659, 0.12, 'triangle', 0.06), 110);
+      setTimeout(() => playPacTone(784, 0.18, 'triangle', 0.06), 220);
+
+      pacRunning = true;
+      pacLastTime = performance.now();
+      if (pacRafId) cancelAnimationFrame(pacRafId);
+      pacRafId = requestAnimationFrame(pacmanGameLoop);
+    }
+
+    function updatePacmanHud() {
+      const s = document.getElementById('pacScore');
+      const l = document.getElementById('pacLevel');
+      const v = document.getElementById('pacLives');
+      if (s) s.textContent = pacScore;
+      if (l) l.textContent = pacLevel;
+      if (v) v.textContent = '●'.repeat(Math.max(0, pacLives)) || '—';
+    }
+
+    function setPacmanDir(dx, dy) {
+      if (!pacModalOpen) return;
+      pacPlayer.nextDx = dx;
+      pacPlayer.nextDy = dy;
+    }
+
+    function isPacWall(col, row, isGhost = false) {
+      if (row === 9 && (col < 0 || col >= PAC_COLS)) return false;
+      if (row < 0 || row >= PAC_ROWS || col < 0 || col >= PAC_COLS) return true;
+      const cell = pacMap[row][col];
+      if (cell === 1) return true;
+      if (!isGhost && (cell === 4 || cell === 5)) return true;
+      return false;
+    }
+
+    function pacmanGameLoop(now) {
+      if (!pacRunning) return;
+      const dt = Math.min(0.05, (now - pacLastTime) / 1000);
+      pacLastTime = now;
+
+      updatePacmanState(dt);
+      drawPacmanFrame();
+
+      if (pacRunning) {
+        pacRafId = requestAnimationFrame(pacmanGameLoop);
+      }
+    }
+
+    function updatePacmanState(dt) {
+      pacMouthPhase += dt * 10;
+
+      if (pacFrightTimer > 0) {
+        pacFrightTimer = Math.max(0, pacFrightTimer - dt);
+        if (pacFrightTimer === 0) pacGhostCombo = 0;
+      }
+
+      // Cereza bonus periódica
+      pacCherryTimer -= dt;
+      if (pacCherryTimer <= 0) {
+        pacCherryActive = !pacCherryActive;
+        pacCherryTimer = pacCherryActive ? 10 : 14;
+      }
+
+      // Mover jugador con giro suave alineado a casilla
+      const playerSpeed = Math.min(6.4, 4.6 + (pacLevel - 1) * 0.25);
+      movePacEntity(pacPlayer, playerSpeed * dt, false);
+
+      // Comer puntos / bolas de poder / cereza
+      const pCol = Math.round(pacPlayer.x);
+      const pRow = Math.round(pacPlayer.y);
+      if (pRow >= 0 && pRow < PAC_ROWS && pCol >= 0 && pCol < PAC_COLS) {
+        const cell = pacMap[pRow][pCol];
+        if (cell === 0) {
+          pacMap[pRow][pCol] = 2;
+          pacScore += 10;
+          playPacTone(360 + (pacScore % 20) * 6, 0.04, 'square', 0.025);
+          updatePacmanHud();
+        } else if (cell === 3) {
+          pacMap[pRow][pCol] = 2;
+          pacScore += 50;
+          pacFrightTimer = Math.max(4, 7.5 - (pacLevel - 1) * 0.5);
+          pacGhostCombo = 0;
+          playPacTone(220, 0.14, 'sawtooth', 0.05);
+          setTimeout(() => playPacTone(440, 0.16, 'sawtooth', 0.05), 100);
+          updatePacmanHud();
+        }
+      }
+
+      if (pacCherryActive && Math.hypot(pacPlayer.x - 9, pacPlayer.y - 11) < 0.55) {
+        pacCherryActive = false;
+        pacCherryTimer = 16;
+        pacScore += 150;
+        playPacTone(880, 0.12, 'triangle', 0.06);
+        updatePacmanHud();
+      }
+
+      // Verificar si se completó el nivel
+      let remainingPellets = 0;
+      for (let r = 0; r < PAC_ROWS; r++) {
+        for (let c = 0; c < PAC_COLS; c++) {
+          if (pacMap[r][c] === 0 || pacMap[r][c] === 3) remainingPellets++;
+        }
+      }
+      if (remainingPellets === 0) {
+        pacLevel++;
+        pacMap = PAC_BASE_MAP.map(r => [...r]);
+        resetPacmanEntities();
+        playPacTone(587, 0.15, 'triangle', 0.06);
+        setTimeout(() => playPacTone(880, 0.25, 'triangle', 0.06), 160);
+        updatePacmanHud();
+        return;
+      }
+
+      // Actualizar fantasmas
+      const ghostBaseSpeed = Math.min(5.5, 3.6 + (pacLevel - 1) * 0.25);
+      pacGhosts.forEach((g, idx) => {
+        if (g.mode === 'house') {
+          g.releaseDelay -= dt;
+          if (g.releaseDelay <= 0) {
+            g.x = 9;
+            g.y = 7;
+            g.dx = idx % 2 === 0 ? 1 : -1;
+            g.dy = 0;
+            g.mode = 'chase';
+          }
+          return;
+        }
+
+        const speed = pacFrightTimer > 0 ? ghostBaseSpeed * 0.65 : ghostBaseSpeed;
+        movePacGhost(g, speed * dt, idx);
+
+        // Colisión jugador - fantasma
+        if (Math.hypot(g.x - pacPlayer.x, g.y - pacPlayer.y) < 0.6) {
+          if (pacFrightTimer > 0) {
+            pacGhostCombo++;
+            const bonus = 200 * Math.pow(2, Math.min(3, pacGhostCombo - 1));
+            pacScore += bonus;
+            g.x = g.homeX;
+            g.y = g.homeY;
+            g.mode = 'house';
+            g.releaseDelay = 3;
+            playPacTone(700, 0.12, 'square', 0.05);
+            updatePacmanHud();
+          } else {
+            pacLives--;
+            playPacTone(240, 0.18, 'sawtooth', 0.06);
+            setTimeout(() => playPacTone(140, 0.26, 'sawtooth', 0.06), 160);
+            updatePacmanHud();
+            if (pacLives <= 0) {
+              terminarPartidaPacman();
+            } else {
+              resetPacmanEntities();
+            }
+          }
+        }
+      });
+    }
+
+    function movePacEntity(ent, step, isGhost) {
+      // Permitir giro inmediato si está cerca del centro de una casilla
+      const cx = Math.round(ent.x);
+      const cy = Math.round(ent.y);
+      const distCenter = Math.abs(ent.x - cx) + Math.abs(ent.y - cy);
+
+      if (ent.nextDx !== undefined && (ent.nextDx !== ent.dx || ent.nextDy !== ent.dy)) {
+        // Reversa instantánea
+        if (ent.nextDx === -ent.dx && ent.nextDy === -ent.dy) {
+          ent.dx = ent.nextDx;
+          ent.dy = ent.nextDy;
+        } else if (distCenter < 0.22 && !isPacWall(cx + ent.nextDx, cy + ent.nextDy, isGhost)) {
+          ent.x = cx;
+          ent.y = cy;
+          ent.dx = ent.nextDx;
+          ent.dy = ent.nextDy;
+        }
+      }
+
+      let nx = ent.x + ent.dx * step;
+      let ny = ent.y + ent.dy * step;
+
+      // Túnel lateral
+      if (Math.round(ny) === 9) {
+        if (nx < -0.4) nx = PAC_COLS - 0.6;
+        else if (nx > PAC_COLS - 0.6) nx = -0.4;
+      }
+
+      const targetCol = ent.dx > 0 ? Math.ceil(nx) : (ent.dx < 0 ? Math.floor(nx) : Math.round(nx));
+      const targetRow = ent.dy > 0 ? Math.ceil(ny) : (ent.dy < 0 ? Math.floor(ny) : Math.round(ny));
+
+      if (!isPacWall(targetCol, targetRow, isGhost)) {
+        ent.x = nx;
+        ent.y = ny;
+      } else {
+        ent.x = cx;
+        ent.y = cy;
+      }
+    }
+
+    function movePacGhost(g, step, idx) {
+      const cx = Math.round(g.x);
+      const cy = Math.round(g.y);
+      const nearCenter = Math.abs(g.x - cx) < 0.14 && Math.abs(g.y - cy) < 0.14;
+
+      if (nearCenter) {
+        const dirs = [
+          { dx: 1, dy: 0 },
+          { dx: -1, dy: 0 },
+          { dx: 0, dy: 1 },
+          { dx: 0, dy: -1 }
+        ];
+        const validDirs = dirs.filter(d => {
+          if (d.dx === -g.dx && d.dy === -g.dy) return false;
+          return !isPacWall(cx + d.dx, cy + d.dy, true) && pacMap[cy + d.dy]?.[cx + d.dx] !== 5;
+        });
+
+        if (validDirs.length > 0) {
+          let chosen = validDirs[0];
+          if (pacFrightTimer > 0) {
+            // Huir del jugador o moverse aleatorio
+            chosen = validDirs[Math.floor(Math.random() * validDirs.length)];
+          } else {
+            // Personalidad según fantasma
+            let tx = pacPlayer.x;
+            let ty = pacPlayer.y;
+            if (idx === 1) { tx += pacPlayer.dx * 3; ty += pacPlayer.dy * 3; }
+            else if (idx === 2) { tx -= pacPlayer.dx * 2; ty -= pacPlayer.dy * 2; }
+            else if (idx === 3 && Math.hypot(g.x - pacPlayer.x, g.y - pacPlayer.y) < 5) { tx = 1; ty = 19; }
+
+            if (Math.random() < 0.2) {
+              chosen = validDirs[Math.floor(Math.random() * validDirs.length)];
+            } else {
+              let bestDist = Infinity;
+              validDirs.forEach(d => {
+                const dist = Math.hypot((cx + d.dx) - tx, (cy + d.dy) - ty);
+                if (dist < bestDist) {
+                  bestDist = dist;
+                  chosen = d;
+                }
+              });
+            }
+          }
+          if (chosen.dx !== g.dx || chosen.dy !== g.dy) {
+            g.x = cx;
+            g.y = cy;
+            g.dx = chosen.dx;
+            g.dy = chosen.dy;
+          }
+        } else {
+          g.dx = -g.dx;
+          g.dy = -g.dy;
+        }
+      }
+
+      let nx = g.x + g.dx * step;
+      let ny = g.y + g.dy * step;
+      if (Math.round(ny) === 9) {
+        if (nx < -0.4) nx = PAC_COLS - 0.6;
+        else if (nx > PAC_COLS - 0.6) nx = -0.4;
+      }
+
+      const targetCol = g.dx > 0 ? Math.ceil(nx) : (g.dx < 0 ? Math.floor(nx) : Math.round(nx));
+      const targetRow = g.dy > 0 ? Math.ceil(ny) : (g.dy < 0 ? Math.floor(ny) : Math.round(ny));
+      if (!isPacWall(targetCol, targetRow, true)) {
+        g.x = nx;
+        g.y = ny;
+      } else {
+        g.x = cx;
+        g.y = cy;
+        g.dx = -g.dx;
+        g.dy = -g.dy;
+      }
+    }
+
+    function drawPacmanFrame() {
+      const canvas = document.getElementById('pacmanCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Dibujar mapa
+      for (let r = 0; r < PAC_ROWS; r++) {
+        for (let c = 0; c < PAC_COLS; c++) {
+          const cell = pacMap[r][c];
+          const px = c * PAC_TILE;
+          const py = r * PAC_TILE;
+
+          if (cell === 1) {
+            ctx.fillStyle = '#1d4ed8';
+            ctx.fillRect(px + 1, py + 1, PAC_TILE - 2, PAC_TILE - 2);
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 2.5, py + 2.5, PAC_TILE - 5, PAC_TILE - 5);
+          } else if (cell === 4) {
+            ctx.fillStyle = '#f472b6';
+            ctx.fillRect(px, py + PAC_TILE / 2 - 2, PAC_TILE, 4);
+          } else if (cell === 0) {
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(px + PAC_TILE / 2, py + PAC_TILE / 2, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cell === 3) {
+            const pulse = 5 + Math.sin(performance.now() / 160) * 1.4;
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath();
+            ctx.arc(px + PAC_TILE / 2, py + PAC_TILE / 2, pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Cereza bonus
+      if (pacCherryActive) {
+        const cx = 9 * PAC_TILE + PAC_TILE / 2;
+        const cy = 11 * PAC_TILE + PAC_TILE / 2;
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath();
+        ctx.arc(cx - 3, cy + 2, 4, 0, Math.PI * 2);
+        ctx.arc(cx + 3, cy + 3, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - 3, cy - 2);
+        ctx.quadraticCurveTo(cx, cy - 8, cx + 4, cy - 6);
+        ctx.stroke();
+      }
+
+      // Dibujar Pac-Man
+      const pcx = pacPlayer.x * PAC_TILE + PAC_TILE / 2;
+      const pcy = pacPlayer.y * PAC_TILE + PAC_TILE / 2;
+      let angle = 0;
+      if (pacPlayer.dx === -1) angle = Math.PI;
+      else if (pacPlayer.dy === -1) angle = -Math.PI / 2;
+      else if (pacPlayer.dy === 1) angle = Math.PI / 2;
+      const mouth = 0.2 + Math.abs(Math.sin(pacMouthPhase)) * 0.25;
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(pcx, pcy);
+      ctx.arc(pcx, pcy, PAC_TILE * 0.44, angle + mouth, angle + Math.PI * 2 - mouth);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dibujar Fantasmas
+      pacGhosts.forEach(g => {
+        const gx = g.x * PAC_TILE + PAC_TILE / 2;
+        const gy = g.y * PAC_TILE + PAC_TILE / 2;
+        const r = PAC_TILE * 0.42;
+
+        let fill = g.color;
+        if (pacFrightTimer > 0) {
+          const blinking = pacFrightTimer < 2 && Math.floor(performance.now() / 160) % 2 === 0;
+          fill = blinking ? '#f8fafc' : '#2563eb';
+        }
+
+        ctx.fillStyle = fill;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 1, r, Math.PI, 0, false);
+        ctx.lineTo(gx + r, gy + r);
+        ctx.lineTo(gx + r * 0.35, gy + r * 0.65);
+        ctx.lineTo(gx, gy + r);
+        ctx.lineTo(gx - r * 0.35, gy + r * 0.65);
+        ctx.lineTo(gx - r, gy + r);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ojos
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(gx - 3, gy - 2, 2.5, 0, Math.PI * 2);
+        ctx.arc(gx + 3, gy - 2, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = pacFrightTimer > 0 ? '#ef4444' : '#0f172a';
+        ctx.beginPath();
+        ctx.arc(gx - 3 + g.dx * 1, gy - 2 + g.dy * 1, 1.3, 0, Math.PI * 2);
+        ctx.arc(gx + 3 + g.dx * 1, gy - 2 + g.dy * 1, 1.3, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    }
+
+    function terminarPartidaPacman() {
+      pacRunning = false;
+      if (pacRafId) {
+        cancelAnimationFrame(pacRafId);
+        pacRafId = null;
+      }
+
+      const overlay = document.getElementById('pacOverlay');
+      const title = document.getElementById('pacOverlayTitle');
+      const sub = document.getElementById('pacOverlaySubtitle');
+      const btnTxt = document.getElementById('pacStartBtnText');
+      const form = document.getElementById('pacSaveScoreForm');
+      const nameIn = document.getElementById('pacPlayerName');
+
+      if (title) title.textContent = 'GAME OVER';
+      if (sub) sub.textContent = `Lograste ${pacScore} puntos en el Nivel ${pacLevel}.`;
+      if (btnTxt) btnTxt.textContent = 'Jugar de Nuevo';
+      if (form) form.classList.toggle('hidden', pacScore <= 0);
+      if (nameIn) nameIn.value = '';
+      if (overlay) overlay.classList.remove('hidden');
+    }
+
+    function loadPacmanScores() {
+      try {
+        const raw = localStorage.getItem(PAC_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function guardarPuntajePacman(e) {
+      e.preventDefault();
+      const nameIn = document.getElementById('pacPlayerName');
+      const name = (nameIn?.value || '').trim().toUpperCase();
+      if (!name) return;
+
+      const scores = loadPacmanScores();
+      scores.push({ name, score: pacScore, level: pacLevel });
+      scores.sort((a, b) => b.score - a.score);
+      const top8 = scores.slice(0, 8);
+      try {
+        localStorage.setItem(PAC_STORAGE_KEY, JSON.stringify(top8));
+      } catch {}
+
+      document.getElementById('pacSaveScoreForm')?.classList.add('hidden');
+      renderPacmanLeaderboard();
+      showToast(`Puntaje guardado en el ranking: ${name} (${pacScore} pts).`, 'success');
+    }
+
+    function resetearRankingPacman() {
+      try {
+        localStorage.removeItem(PAC_STORAGE_KEY);
+      } catch {}
+      renderPacmanLeaderboard();
+    }
+
+    function renderPacmanLeaderboard() {
+      const listEl = document.getElementById('pacLeaderboardList');
+      if (!listEl) return;
+      const scores = loadPacmanScores();
+      if (scores.length === 0) {
+        listEl.innerHTML = `<div class="text-slate-500 text-center py-4 font-sans text-xs">Todavía no hay puntajes cargados. ¡Estrená el primer puesto!</div>`;
+        return;
+      }
+      listEl.innerHTML = scores.map((s, idx) => `
+        <div class="flex items-center justify-between px-2.5 py-1.5 rounded-lg ${idx === 0 ? 'bg-amber-400/15 border border-amber-400/40 text-amber-200' : 'bg-slate-900 border border-slate-800 text-slate-300'}">
+          <div class="flex items-center gap-2">
+            <span class="font-black w-5 ${idx === 0 ? 'text-amber-400' : 'text-slate-500'}">#${idx + 1}</span>
+            <span class="font-bold">${escapeHtml(s.name)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="text-[10px] text-slate-500">Nv.${s.level || 1}</span>
+            <span class="font-extrabold text-amber-300">${s.score}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Controles de teclado globales para Pac-Man + tecla rápida ESC
+    window.addEventListener('keydown', (e) => {
+      if (!pacModalOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cerrarModalPacman();
+        return;
+      }
+      // Si el usuario está escribiendo su nombre en el ranking, no capturar letras WASD
+      if (document.activeElement && document.activeElement.id === 'pacPlayerName') return;
+
+      const key = e.key.toLowerCase();
+      if (key === 'arrowup' || key === 'w') { e.preventDefault(); setPacmanDir(0, -1); }
+      else if (key === 'arrowdown' || key === 's') { e.preventDefault(); setPacmanDir(0, 1); }
+      else if (key === 'arrowleft' || key === 'a') { e.preventDefault(); setPacmanDir(-1, 0); }
+      else if (key === 'arrowright' || key === 'd') { e.preventDefault(); setPacmanDir(1, 0); }
+    });
   </script>
 </body>
 </html>
