@@ -3844,7 +3844,164 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     let pacScatterTimer = 0;
 
     function playPacTone(freq, duration, type = 'square', gainVal = 0.05) {
-// ... existing code ... -->
+      if (pacMuted) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        if (!pacAudioCtx) pacAudioCtx = new AudioCtx();
+        if (pacAudioCtx.state === 'suspended') pacAudioCtx.resume();
+
+        const osc = pacAudioCtx.createOscillator();
+        const gain = pacAudioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, pacAudioCtx.currentTime);
+        gain.gain.setValueAtTime(gainVal, pacAudioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, pacAudioCtx.currentTime + duration);
+
+        osc.connect(gain);
+        gain.connect(pacAudioCtx.destination);
+        osc.start();
+        osc.stop(pacAudioCtx.currentTime + duration);
+      } catch (e) {
+        // Silenciar si el navegador bloquea Web Audio
+      }
+    }
+
+    function togglePacmanMute() {
+      pacMuted = !pacMuted;
+      const btn = document.getElementById('btnPacMute');
+      if (btn) {
+        btn.innerHTML = pacMuted
+          ? '<i class="fa-solid fa-volume-xmark text-rose-400"></i>'
+          : '<i class="fa-solid fa-volume-high"></i>';
+      }
+    }
+
+    function loadPacmanScores() {
+      try {
+        const raw = localStorage.getItem(PAC_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function savePacmanScores(scores) {
+      try {
+        localStorage.setItem(PAC_STORAGE_KEY, JSON.stringify(scores));
+      } catch (e) {
+        console.error('Error guardando puntajes Pac-Man:', e);
+      }
+    }
+
+    function renderPacmanLeaderboard() {
+      const listEl = document.getElementById('pacLeaderboardList');
+      if (!listEl) return;
+      const scores = loadPacmanScores();
+      if (scores.length === 0) {
+        listEl.innerHTML = '<div class="text-slate-500 text-center py-4 text-[11px]">Todavía no hay puntajes.<br>¡Sé el primero en marcar récord!</div>';
+        return;
+      }
+      listEl.innerHTML = scores.slice(0, 8).map((s, idx) => {
+        const medalColor = idx === 0 ? 'text-amber-300' : idx === 1 ? 'text-slate-200' : idx === 2 ? 'text-orange-300' : 'text-slate-500';
+        return `
+          <div class="flex items-center justify-between bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="font-black ${medalColor} w-5">#${idx + 1}</span>
+              <span class="font-bold text-white truncate">${escapeHtml(s.name)}</span>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="font-black text-amber-300">${Number(s.score || 0).toLocaleString('es-AR')}</span>
+              <span class="text-[10px] text-slate-500 ml-1">Nv.${s.level || 1}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function guardarPuntajePacman(e) {
+      e.preventDefault();
+      const nameIn = document.getElementById('pacPlayerName');
+      const name = (nameIn?.value || '').trim().toUpperCase().slice(0, 14);
+      if (!name) return;
+
+      const scores = loadPacmanScores();
+      scores.push({ name, score: pacScore, level: pacLevel, date: new Date().toLocaleDateString('es-AR') });
+      scores.sort((a, b) => (b.score || 0) - (a.score || 0));
+      savePacmanScores(scores.slice(0, 8));
+
+      const form = document.getElementById('pacSaveScoreForm');
+      if (form) form.classList.add('hidden');
+      if (nameIn) nameIn.value = '';
+      renderPacmanLeaderboard();
+      showToast(`Puntaje de ${name} (${pacScore} pts) guardado en el Ranking.`, 'success');
+    }
+
+    function resetearRankingPacman() {
+      savePacmanScores([]);
+      renderPacmanLeaderboard();
+      showToast('Ranking de Argus-Man reiniciado.', 'info');
+    }
+
+    function abrirModalPacman() {
+      pacModalOpen = true;
+      pacRunning = false;
+      if (pacRafId) cancelAnimationFrame(pacRafId);
+
+      pacMap = PAC_BASE_MAP.map(r => [...r]);
+      pacScore = 0;
+      pacLevel = 1;
+      pacLives = 3;
+      pacCherryActive = false;
+      pacCherryTimer = 10;
+      resetPacmanEntities();
+      updatePacmanHud();
+      renderPacmanLeaderboard();
+
+      const overlay = document.getElementById('pacOverlay');
+      const title = document.getElementById('pacOverlayTitle');
+      const subtitle = document.getElementById('pacOverlaySubtitle');
+      const btnText = document.getElementById('pacStartBtnText');
+      const form = document.getElementById('pacSaveScoreForm');
+
+      if (overlay) overlay.classList.remove('hidden');
+      if (title) title.textContent = '¿LISTO PARA JUGAR?';
+      if (subtitle) subtitle.textContent = 'Comé todos los puntos, esquivá a los fantasmas y agarrá las bolas grandes para comértelos en combo.';
+      if (btnText) btnText.textContent = 'Jugar Ahora';
+      if (form) form.classList.add('hidden');
+
+      const modal = document.getElementById('modalPacman');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+      drawPacmanFrame();
+    }
+
+    function cerrarModalPacman() {
+      pacModalOpen = false;
+      pacRunning = false;
+      if (pacRafId) {
+        cancelAnimationFrame(pacRafId);
+        pacRafId = null;
+      }
+      const modal = document.getElementById('modalPacman');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function updatePacmanHud() {
+      const sEl = document.getElementById('pacScore');
+      const lEl = document.getElementById('pacLevel');
+      const vEl = document.getElementById('pacLives');
+      if (sEl) sEl.textContent = pacScore;
+      if (lEl) lEl.textContent = pacLevel;
+      if (vEl) vEl.textContent = '●'.repeat(Math.max(0, pacLives)) || '—';
+    }
+
     function resetPacmanEntities() {
       pacPlayer = { x: 9, y: 15, dx: 0, dy: 0, nextDx: -1, nextDy: 0 };
       pacGhosts = [
@@ -3859,7 +4016,53 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function iniciarPartidaPacman() {
-// ... existing code ... -->
+      pacMap = PAC_BASE_MAP.map(r => [...r]);
+      pacScore = 0;
+      pacLevel = 1;
+      pacLives = 3;
+      pacCherryActive = false;
+      pacCherryTimer = 10;
+      resetPacmanEntities();
+      updatePacmanHud();
+
+      const overlay = document.getElementById('pacOverlay');
+      const form = document.getElementById('pacSaveScoreForm');
+      if (overlay) overlay.classList.add('hidden');
+      if (form) form.classList.add('hidden');
+
+      pacRunning = true;
+      pacLastTime = performance.now();
+      playPacTone(523, 0.1, 'triangle', 0.05);
+      setTimeout(() => playPacTone(659, 0.12, 'triangle', 0.05), 110);
+
+      if (pacRafId) cancelAnimationFrame(pacRafId);
+      pacRafId = requestAnimationFrame(pacmanGameLoop);
+    }
+
+    function terminarPartidaPacman() {
+      pacRunning = false;
+      if (pacRafId) {
+        cancelAnimationFrame(pacRafId);
+        pacRafId = null;
+      }
+
+      const overlay = document.getElementById('pacOverlay');
+      const title = document.getElementById('pacOverlayTitle');
+      const subtitle = document.getElementById('pacOverlaySubtitle');
+      const btnText = document.getElementById('pacStartBtnText');
+      const form = document.getElementById('pacSaveScoreForm');
+
+      if (title) title.textContent = 'GAME OVER';
+      if (subtitle) subtitle.textContent = `Puntaje final: ${pacScore.toLocaleString('es-AR')} pts (Nivel ${pacLevel})`;
+      if (btnText) btnText.textContent = 'Jugar de Nuevo';
+      if (form) form.classList.toggle('hidden', pacScore <= 0);
+      if (overlay) overlay.classList.remove('hidden');
+
+      if (pacScore > 0) {
+        setTimeout(() => document.getElementById('pacPlayerName')?.focus(), 80);
+      }
+    }
+
     function setPacmanDir(dx, dy) {
       if (!pacModalOpen) return;
       pacPlayer.nextDx = dx;
@@ -3876,7 +4079,18 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function pacmanGameLoop(now) {
-// ... existing code ... -->
+      if (!pacRunning || !pacModalOpen) return;
+      const dt = Math.min(0.05, Math.max(0.001, (now - pacLastTime) / 1000));
+      pacLastTime = now;
+
+      updatePacmanState(dt);
+      drawPacmanFrame();
+
+      if (pacRunning) {
+        pacRafId = requestAnimationFrame(pacmanGameLoop);
+      }
+    }
+
     function updatePacmanState(dt) {
       pacMouthPhase += dt * 10;
       pacScatterTimer += dt;
@@ -4030,7 +4244,53 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function movePacEntity(ent, step, isGhost) {
-// ... existing code ... -->
+      const rx = Math.round(ent.x);
+      const ry = Math.round(ent.y);
+      const nearCenter = Math.abs(ent.x - rx) < 0.18 && Math.abs(ent.y - ry) < 0.18;
+
+      if ((ent.nextDx !== 0 || ent.nextDy !== 0)) {
+        const isOpposite = ent.nextDx === -ent.dx && ent.nextDy === -ent.dy && (ent.dx !== 0 || ent.dy !== 0);
+        if (isOpposite) {
+          ent.dx = ent.nextDx;
+          ent.dy = ent.nextDy;
+        } else if (nearCenter && !isPacWall(rx + ent.nextDx, ry + ent.nextDy, isGhost)) {
+          ent.x = rx;
+          ent.y = ry;
+          ent.dx = ent.nextDx;
+          ent.dy = ent.nextDy;
+        }
+      }
+
+      if (ent.dx !== 0) ent.y = ry;
+      if (ent.dy !== 0) ent.x = rx;
+
+      const nextX = ent.x + ent.dx * step;
+      const nextY = ent.y + ent.dy * step;
+
+      // Túnel lateral en la fila 9
+      if (Math.round(nextY) === 9) {
+        if (nextX < -0.5) {
+          ent.x = PAC_COLS - 0.5;
+          return;
+        }
+        if (nextX > PAC_COLS - 0.5) {
+          ent.x = -0.5;
+          return;
+        }
+      }
+
+      const lookCol = ent.dx > 0 ? Math.floor(nextX + 0.45) : ent.dx < 0 ? Math.ceil(nextX - 0.45) : Math.round(nextX);
+      const lookRow = ent.dy > 0 ? Math.floor(nextY + 0.45) : ent.dy < 0 ? Math.ceil(nextY - 0.45) : Math.round(nextY);
+
+      if (!isPacWall(lookCol, lookRow, isGhost)) {
+        ent.x = nextX;
+        ent.y = nextY;
+      } else {
+        ent.x = Math.round(ent.x);
+        ent.y = Math.round(ent.y);
+      }
+    }
+
     function chooseGhostDirectionAtTile(g, cx, cy, idx) {
       const dirs = [
         { dx: 1, dy: 0 },
@@ -4091,8 +4351,8 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
             ty = pacPlayer.y + pacPlayer.dy * 3;
           } else if (idx === 2) {
             // Inky: flanquea por el lado opuesto
-            tx = pacPlayer.x + pacPlayer.dx * 2 - (pacGhosts[0]?.x - pacPlayer.x || 0) * 0.5;
-            ty = pacPlayer.y + pacPlayer.dy * 2 - (pacGhosts[0]?.y - pacPlayer.y || 0) * 0.5;
+            tx = pacPlayer.x + pacPlayer.dx * 2 - ((pacGhosts[0]?.x || pacPlayer.x) - pacPlayer.x) * 0.5;
+            ty = pacPlayer.y + pacPlayer.dy * 2 - ((pacGhosts[0]?.y || pacPlayer.y) - pacPlayer.y) * 0.5;
           } else if (idx === 3 && Math.hypot(cx - pacPlayer.x, cy - pacPlayer.y) < 5) {
             // Clyde: si está muy cerca se retira a su esquina
             tx = g.scatterX;
@@ -4178,4 +4438,150 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function drawPacmanFrame() {
-// ... existing code ... -->
+      const canvas = document.getElementById('pacmanCanvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+
+      ctx.fillStyle = '#020617';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Laberinto, puerta y puntos
+      const pulse = 0.5 + 0.5 * Math.sin(pacMouthPhase * 0.6);
+      for (let r = 0; r < PAC_ROWS; r++) {
+        for (let c = 0; c < PAC_COLS; c++) {
+          const cell = pacMap[r][c];
+          const px = c * PAC_TILE;
+          const py = r * PAC_TILE;
+
+          if (cell === 1) {
+            ctx.fillStyle = '#0c4a6e';
+            ctx.fillRect(px + 1, py + 1, PAC_TILE - 2, PAC_TILE - 2);
+            ctx.strokeStyle = '#38bdf8';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(px + 2, py + 2, PAC_TILE - 4, PAC_TILE - 4);
+          } else if (cell === 4) {
+            ctx.fillStyle = '#f472b6';
+            ctx.fillRect(px, py + PAC_TILE / 2 - 2, PAC_TILE, 4);
+          } else if (cell === 0) {
+            ctx.fillStyle = '#fde68a';
+            ctx.beginPath();
+            ctx.arc(px + PAC_TILE / 2, py + PAC_TILE / 2, 2.3, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (cell === 3) {
+            ctx.fillStyle = '#fbbf24';
+            ctx.beginPath();
+            ctx.arc(px + PAC_TILE / 2, py + PAC_TILE / 2, 4.5 + pulse * 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Cereza bonus
+      if (pacCherryActive) {
+        const cx = 9 * PAC_TILE + PAC_TILE / 2;
+        const cy = 11 * PAC_TILE + PAC_TILE / 2;
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(cx - 3, cy + 2, 4.2, 0, Math.PI * 2);
+        ctx.arc(cx + 3, cy + 3, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#4ade80';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(cx - 2, cy - 1);
+        ctx.quadraticCurveTo(cx + 1, cy - 7, cx + 4, cy - 6);
+        ctx.moveTo(cx + 3, cy);
+        ctx.quadraticCurveTo(cx + 2, cy - 5, cx + 4, cy - 6);
+        ctx.stroke();
+      }
+
+      // Dibujar Pac-Man
+      const pmX = pacPlayer.x * PAC_TILE + PAC_TILE / 2;
+      const pmY = pacPlayer.y * PAC_TILE + PAC_TILE / 2;
+      const mouthOpen = Math.abs(Math.sin(pacMouthPhase)) * 0.34;
+      let baseAngle = 0;
+      if (pacPlayer.dx < 0) baseAngle = Math.PI;
+      else if (pacPlayer.dy < 0) baseAngle = -Math.PI / 2;
+      else if (pacPlayer.dy > 0) baseAngle = Math.PI / 2;
+
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.moveTo(pmX, pmY);
+      ctx.arc(pmX, pmY, PAC_TILE * 0.44, baseAngle + mouthOpen * Math.PI, baseAngle + (2 - mouthOpen) * Math.PI);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dibujar Fantasmas
+      pacGhosts.forEach(g => {
+        const gx = g.x * PAC_TILE + PAC_TILE / 2;
+        const gy = g.y * PAC_TILE + PAC_TILE / 2;
+        const r = PAC_TILE * 0.43;
+
+        const isFrightened = pacFrightTimer > 0 && g.mode === 'chase';
+        const blinking = isFrightened && pacFrightTimer < 2 && Math.floor(pacFrightTimer * 8) % 2 === 0;
+        ctx.fillStyle = isFrightened ? (blinking ? '#f8fafc' : '#2563eb') : g.color;
+
+        ctx.beginPath();
+        ctx.arc(gx, gy - 1, r, Math.PI, 0, false);
+        ctx.lineTo(gx + r, gy + r);
+        ctx.lineTo(gx + r * 0.45, gy + r * 0.65);
+        ctx.lineTo(gx, gy + r);
+        ctx.lineTo(gx - r * 0.45, gy + r * 0.65);
+        ctx.lineTo(gx - r, gy + r);
+        ctx.closePath();
+        ctx.fill();
+
+        // Ojos mirando hacia su dirección actual
+        if (isFrightened) {
+          ctx.fillStyle = blinking ? '#1e3a8a' : '#ffffff';
+          ctx.fillRect(gx - 4, gy - 3, 2.5, 2.5);
+          ctx.fillRect(gx + 1.5, gy - 3, 2.5, 2.5);
+        } else {
+          const lookX = (g.dx || 0) * 1.4;
+          const lookY = (g.dy || 0) * 1.4;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(gx - 3.2, gy - 2, 2.6, 0, Math.PI * 2);
+          ctx.arc(gx + 3.2, gy - 2, 2.6, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#0f172a';
+          ctx.beginPath();
+          ctx.arc(gx - 3.2 + lookX, gy - 2 + lookY, 1.3, 0, Math.PI * 2);
+          ctx.arc(gx + 3.2 + lookX, gy - 2 + lookY, 1.3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      });
+    }
+
+    // Controles de teclado para Argus-Man Arcade + Tecla rápida ESC para cerrar al instante
+    document.addEventListener('keydown', (e) => {
+      if (!pacModalOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cerrarModalPacman();
+        return;
+      }
+
+      const activeTag = document.activeElement?.tagName;
+      if (activeTag === 'INPUT' || activeTag === 'TEXTAREA') return;
+
+      const k = e.key.toLowerCase();
+      if (e.key === 'ArrowUp' || k === 'w') {
+        e.preventDefault();
+        setPacmanDir(0, -1);
+      } else if (e.key === 'ArrowDown' || k === 's') {
+        e.preventDefault();
+        setPacmanDir(0, 1);
+      } else if (e.key === 'ArrowLeft' || k === 'a') {
+        e.preventDefault();
+        setPacmanDir(-1, 0);
+      } else if (e.key === 'ArrowRight' || k === 'd') {
+        e.preventDefault();
+        setPacmanDir(1, 0);
+      }
+    });
+  </script>
+</body>
+</html>
