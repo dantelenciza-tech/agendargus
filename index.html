@@ -489,29 +489,29 @@
       </div>
 
       <div class="p-4 overflow-y-auto flex-1 space-y-4 text-xs">
-        <!-- 1. Selección de Franja Horaria, Servicio y Motivo -->
+        <!-- 1. Selección de Franja Horaria, Servicio y Motivo (sin horarios ni fecha por defecto) -->
         <div class="bg-rose-50 border border-rose-200 rounded-lg p-3 space-y-3">
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
             <div>
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Desde</label>
-              <input id="masivoHoraDesde" type="time" value="09:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="masivoHoraDesde" type="time" value="" oninput="onMasivoFranjaChange()" onchange="onMasivoFranjaChange()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Hora Hasta</label>
-              <input id="masivoHoraHasta" type="time" value="15:00" onchange="actualizarListaMailMasivo()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="masivoHoraHasta" type="time" value="" oninput="onMasivoFranjaChange()" onchange="onMasivoFranjaChange()" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div>
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Fecha (opcional)</label>
-              <input id="masivoFecha" type="text" oninput="actualizarListaMailMasivo()" placeholder="Todas / DD/MM/AAAA" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="masivoFecha" type="text" value="" oninput="onMasivoFechaChange()" placeholder="Todas / DD/MM/AAAA" class="w-full px-2 py-1.5 bg-white border border-rose-300 rounded-lg font-mono text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
             <div class="col-span-2">
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Equipo / Servicio o Profesional</label>
-              <input id="masivoServicio" type="text" oninput="actualizarTextoMailMasivo()" placeholder="Ej: Servicio de Resonancia Magnética (RMN)" class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              <input id="masivoServicio" type="text" value="" oninput="actualizarTextoMailMasivo()" placeholder="Ej: Servicio de Resonancia Magnética (RMN)" class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-            <div class="sm:col-span-5">
+            <div class="sm:col-span-4">
               <label class="block text-[10px] font-bold text-rose-950 uppercase mb-1">Motivo de la Suspensión</label>
               <select id="masivoMotivoSelect" onchange="onMasivoMotivoChange()" class="w-full px-2.5 py-1.5 bg-white border border-rose-300 rounded-lg font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500">
                 <option value="mantenimiento técnico del equipo" selected>Mantenimiento técnico del equipo</option>
@@ -524,10 +524,16 @@
             <div class="sm:col-span-4">
               <input id="masivoMotivoCustom" type="text" oninput="actualizarTextoMailMasivo()" placeholder="Escribí el motivo..." class="hidden w-full px-2.5 py-1.5 bg-white border border-rose-400 rounded-lg text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
             </div>
-            <div class="sm:col-span-3 flex items-center justify-end gap-1.5">
-              <button type="button" onclick="seleccionarTodosMasivo(true)" class="text-[11px] font-bold text-rose-800 hover:underline px-1.5">Marcar todos</button>
+            <div class="sm:col-span-4 flex flex-wrap items-center justify-end gap-1.5">
+              <label class="inline-flex items-center gap-1 text-[11px] font-semibold text-rose-950 cursor-pointer select-none mr-1" title="Ocultar los turnos que están fuera de la franja elegida">
+                <input id="masivoSoloVerFranja" type="checkbox" onchange="renderMasivoTurnosList()" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
+                <span>Solo franja</span>
+              </label>
+              <button type="button" onclick="limpiarFranjaMasivo()" class="text-[11px] font-semibold text-slate-600 hover:text-rose-800 hover:underline px-1">Limpiar</button>
               <span class="text-rose-300">|</span>
-              <button type="button" onclick="seleccionarTodosMasivo(false)" class="text-[11px] font-semibold text-slate-600 hover:underline px-1.5">Ninguno</button>
+              <button type="button" onclick="seleccionarTodosMasivo(true)" class="text-[11px] font-bold text-rose-800 hover:underline px-1">Todos</button>
+              <span class="text-rose-300">|</span>
+              <button type="button" onclick="seleccionarTodosMasivo(false)" class="text-[11px] font-semibold text-slate-600 hover:underline px-1">Ninguno</button>
             </div>
           </div>
         </div>
@@ -537,11 +543,15 @@
           <div class="lg:col-span-6 space-y-2">
             <div class="flex items-center justify-between">
               <span class="font-bold text-slate-800 uppercase text-[11px]">
-                <i class="fa-solid fa-users text-rose-600 mr-1"></i>Turnos en la franja (<span id="masivoCountTotal">0</span>)
+                <i class="fa-solid fa-users text-rose-600 mr-1"></i>Seleccionados (<span id="masivoCountTotal">0</span>)
               </span>
               <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded">
                 Con mail (CCO): <strong id="masivoCountConMail">0</strong>
               </span>
+            </div>
+
+            <div class="text-[11px] text-slate-500 bg-slate-50 border border-slate-200 rounded px-2.5 py-1">
+              Ingresá un horario (ej. <strong>10:00</strong> a <strong>13:00</strong>) para tildar esa franja, o marcá/desmarcá manualmente cada paciente.
             </div>
 
             <div id="masivoListaTurnos" class="border border-slate-200 rounded-lg divide-y divide-slate-100 max-h-56 overflow-y-auto bg-white">
@@ -586,7 +596,7 @@
         <label class="flex items-center gap-2 bg-slate-100 border border-slate-300 px-3 py-2 rounded-lg cursor-pointer select-none">
           <input id="masivoAutoCancelarCheck" type="checkbox" checked class="w-4 h-4 accent-rose-600 rounded cursor-pointer" />
           <span class="font-semibold text-slate-800">
-            Al abrir el Webmail o copiar el aviso, marcar automáticamente como <strong>"Cancelado"</strong> todos los turnos tildados en esta franja (y anotar el aviso en Observaciones).
+            Al abrir el Webmail o copiar el aviso, marcar automáticamente como <strong>"Cancelado"</strong> todos los turnos tildados (y anotar el aviso en Observaciones).
           </span>
         </label>
       </div>
@@ -646,7 +656,7 @@
           </div>
 
           <div class="relative rounded-xl overflow-hidden border-2 border-sky-700/80 bg-black shadow-lg">
-            <canvas id="pacmanCanvas" width="380" height="420" class="block max-w-full h-auto"></canvas>
+            <canvas id="pacmanCanvas" width="380" height="420" tabindex="0" class="block max-w-full h-auto focus:outline-none"></canvas>
             <!-- Overlay de inicio / Game Over -->
             <div id="pacOverlay" class="absolute inset-0 bg-slate-950/80 flex flex-col items-center justify-center p-4 text-center gap-3">
               <div id="pacOverlayTitle" class="text-xl font-black text-amber-300 tracking-widest uppercase">¿LISTO PARA JUGAR?</div>
@@ -1072,7 +1082,7 @@
               <input id="checkAnularAutoCancelar" type="checkbox" checked onchange="anularAutoCancelar = this.checked" class="w-3.5 h-3.5 accent-rose-600 rounded cursor-pointer" />
               <span>Pasar a "Cancelado" al enviar</span>
             </label>
-            <button type="button" onclick="abrirModalMailMasivo()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5" title="Anular toda una franja horaria (ej: RMN de 09:00 a 15:00) y enviar un solo correo masivo en CCO">
+            <button type="button" onclick="abrirModalMailMasivo()" class="bg-rose-700 hover:bg-rose-600 text-white font-bold px-3 py-1.5 rounded-lg shadow-xs transition flex items-center gap-1.5" title="Anular por franja horaria o seleccionando pacientes manualmente y enviar un solo correo masivo en CCO">
               <i class="fa-solid fa-envelopes-bulk"></i>
               <span>Mail Masivo por Franja (CCO)</span>
             </button>
@@ -1266,11 +1276,12 @@
 
 Le recordamos y confirmamos su turno en ARGUS DIAGNÓSTICO MÉDICO S.A.:
 
-• Fecha: {FECHA}
-• Horario: {HORA} hs
-• Sede: {SEDE}
-• Profesional: {PROFESIONAL}
-• Cobertura: {ENTIDAD}
+
+- Fecha: {FECHA}
+- Horario: {HORA} hs
+- Sede: {SEDE}
+- Profesional: {PROFESIONAL}
+- Cobertura: {ENTIDAD}
 
 ESTUDIOS E INDICACIONES DE PREPARACIÓN:
 {ESTUDIOS_Y_PREPARACIONES}
@@ -1285,11 +1296,12 @@ Argus Diagnóstico Médico S.A.`,
 
 Le informamos que{MOTIVO_FRASE}, su turno del {FECHA} a las {HORA} hs para {ESTUDIOS_LISTA} en {SEDE} ha sido *REASIGNADO* con los siguientes nuevos datos:
 
-• Nueva Fecha: {NUEVA_FECHA}
-• Nuevo Horario: {NUEVA_HORA} hs
-• Sede: {SEDE}
-• Profesional: {PROFESIONAL}
-• Cobertura: {ENTIDAD}
+
+- Nueva Fecha: {NUEVA_FECHA}
+- Nuevo Horario: {NUEVA_HORA} hs
+- Sede: {SEDE}
+- Profesional: {PROFESIONAL}
+- Cobertura: {ENTIDAD}
 {PREPARACION_REASIGNAR}
 En caso de no poder asistir en el nuevo horario asignado, puede comunicarse para reprogramarlo por las siguientes vías de atención:
 - La Central Única de Turnos: 114014-8900
@@ -1457,7 +1469,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     let preparationsList = DEFAULT_PREPARATIONS.map(p => ({ ...p }));
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Limpiar cualquier almacenamiento viejo que pudiera tener la planilla de Virgolini
       try {
         localStorage.removeItem('argus_turnos_maschwitz_v3');
         localStorage.removeItem('argus_turnos_filename_v3');
@@ -3105,7 +3116,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
                         value="${escapeHtml(row.nuevaHora || row.horaDesde || '')}"
                         onchange="syncTurnoProp('${row.id}', 'nuevaHora', this.value)"
                         title="Nuevo horario para este paciente"
-                        class="w-full px-1 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
+                        class="w-full px-1.5 py-0.5 bg-white border border-amber-300 rounded font-mono text-[11px] font-bold text-amber-950 focus:outline-none"
                       />
                     </div>
                     <input
@@ -3521,32 +3532,31 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         return;
       }
 
-      // Pre-completar filtros si el usuario ya tenía hora/fecha/médico filtrados
-      const fDesde = document.getElementById('filterHoraDesde')?.value || '09:00';
-      const fHasta = document.getElementById('filterHoraHasta')?.value || '15:00';
-      const fFecha = document.getElementById('filterFecha')?.value.trim() || document.getElementById('customPdfFecha')?.value.trim() || '';
-      const fMed = document.getElementById('filterMedico')?.value || document.getElementById('customPdfMedico')?.value.trim() || '';
-
+      // Iniciar siempre sin horario ni fecha por defecto
       const inDesde = document.getElementById('masivoHoraDesde');
       const inHasta = document.getElementById('masivoHoraHasta');
       const inFecha = document.getElementById('masivoFecha');
       const inServ = document.getElementById('masivoServicio');
+      const chkSolo = document.getElementById('masivoSoloVerFranja');
 
-      if (inDesde) inDesde.value = fDesde;
-      if (inHasta) inHasta.value = fHasta;
-      if (inFecha) inFecha.value = fFecha;
+      if (inDesde) inDesde.value = '';
+      if (inHasta) inHasta.value = '';
+      if (inFecha) inFecha.value = '';
+      if (chkSolo) chkSolo.checked = false;
 
+      const fMed = document.getElementById('filterMedico')?.value || document.getElementById('customPdfMedico')?.value.trim() || '';
       if (inServ) {
         if (fMed && normalizeText(fMed) !== 'sin profesional') {
           inServ.value = fMed;
         } else if (filteredTurnos.length > 0) {
           inServ.value = resolveProfesionalOEquipo(filteredTurnos[0]).nombre;
         } else {
-          inServ.value = 'Servicio de Resonancia Magnética';
+          inServ.value = '';
         }
       }
 
-      actualizarListaMailMasivo(true);
+      masivoSelectedIds = new Set();
+      actualizarListaMailMasivo(false);
 
       const modal = document.getElementById('modalMailMasivo');
       if (modal) {
@@ -3571,27 +3581,34 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       actualizarTextoMailMasivo();
     }
 
-    function actualizarListaMailMasivo(selectAllMatches = true) {
-      const desdeStr = document.getElementById('masivoHoraDesde')?.value || '00:00';
-      const hastaStr = document.getElementById('masivoHoraHasta')?.value || '23:59';
-      const fechaFiltro = normalizeText(document.getElementById('masivoFecha')?.value || '');
-      const minDesde = timeToMinutes(desdeStr);
-      const minHasta = timeToMinutes(hastaStr);
+    function isTurnoEnFranjaMasivo(t, minDesde, minHasta) {
+      const tMin = timeToMinutes(t.horaDesde);
+      if (tMin === null) return false;
+      if (minDesde !== null && tMin < minDesde) return false;
+      if (minHasta !== null && tMin > minHasta) return false;
+      return true;
+    }
 
-      // Base: si hay turnos filtrados los respeta, si no usa toda la agenda
+    function actualizarListaMailMasivo(autoSelectFranja = false) {
+      const fechaFiltro = normalizeText(document.getElementById('masivoFecha')?.value || '');
       const sourceList = filteredTurnos.length > 0 ? filteredTurnos : allTurnos;
 
       masivoCurrentMatches = sourceList.filter(t => {
         if (fechaFiltro && !normalizeText(t.fecha).includes(fechaFiltro)) return false;
-        const tMin = timeToMinutes(t.horaDesde);
-        if (tMin === null) return false;
-        if (minDesde !== null && tMin < minDesde) return false;
-        if (minHasta !== null && tMin > minHasta) return false;
         return true;
       });
 
-      if (selectAllMatches) {
-        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+
+      if (autoSelectFranja && (minDesde !== null || minHasta !== null)) {
+        masivoSelectedIds = new Set(
+          masivoCurrentMatches
+            .filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+            .map(t => t.id)
+        );
       } else {
         const validSet = new Set(masivoCurrentMatches.map(t => t.id));
         masivoSelectedIds = new Set([...masivoSelectedIds].filter(id => validSet.has(id)));
@@ -3601,6 +3618,42 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       actualizarTextoMailMasivo();
     }
 
+    function onMasivoFranjaChange() {
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+
+      if (minDesde !== null || minHasta !== null) {
+        masivoSelectedIds = new Set(
+          masivoCurrentMatches
+            .filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+            .map(t => t.id)
+        );
+      }
+      renderMasivoTurnosList();
+      actualizarTextoMailMasivo();
+    }
+
+    function onMasivoFechaChange() {
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      actualizarListaMailMasivo(Boolean(desdeStr || hastaStr));
+    }
+
+    function limpiarFranjaMasivo() {
+      const inDesde = document.getElementById('masivoHoraDesde');
+      const inHasta = document.getElementById('masivoHoraHasta');
+      const inFecha = document.getElementById('masivoFecha');
+      const chkSolo = document.getElementById('masivoSoloVerFranja');
+      if (inDesde) inDesde.value = '';
+      if (inHasta) inHasta.value = '';
+      if (inFecha) inFecha.value = '';
+      if (chkSolo) chkSolo.checked = false;
+      masivoSelectedIds = new Set();
+      actualizarListaMailMasivo(false);
+    }
+
     function toggleMasivoPacienteCheck(turnoId, checked) {
       if (checked) masivoSelectedIds.add(turnoId);
       else masivoSelectedIds.delete(turnoId);
@@ -3608,8 +3661,18 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     }
 
     function seleccionarTodosMasivo(checked) {
+      const soloFranja = document.getElementById('masivoSoloVerFranja')?.checked ?? false;
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+
+      const visibleList = (soloFranja && (minDesde !== null || minHasta !== null))
+        ? masivoCurrentMatches.filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+        : masivoCurrentMatches;
+
       if (checked) {
-        masivoSelectedIds = new Set(masivoCurrentMatches.map(t => t.id));
+        visibleList.forEach(t => masivoSelectedIds.add(t.id));
       } else {
         masivoSelectedIds.clear();
       }
@@ -3620,14 +3683,26 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       const container = document.getElementById('masivoListaTurnos');
       if (!container) return;
 
-      if (masivoCurrentMatches.length === 0) {
-        container.innerHTML = `<div class="p-4 text-center text-slate-400">No se encontraron turnos en esa franja horaria.</div>`;
+      const soloFranja = document.getElementById('masivoSoloVerFranja')?.checked ?? false;
+      const desdeStr = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hastaStr = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const minDesde = desdeStr ? timeToMinutes(desdeStr) : null;
+      const minHasta = hastaStr ? timeToMinutes(hastaStr) : null;
+      const hasFranja = minDesde !== null || minHasta !== null;
+
+      const listToShow = (soloFranja && hasFranja)
+        ? masivoCurrentMatches.filter(t => isTurnoEnFranjaMasivo(t, minDesde, minHasta))
+        : masivoCurrentMatches;
+
+      if (listToShow.length === 0) {
+        container.innerHTML = `<div class="p-4 text-center text-slate-400">No se encontraron turnos con el filtro seleccionado.</div>`;
       } else {
-        container.innerHTML = masivoCurrentMatches.map(t => {
+        container.innerHTML = listToShow.map(t => {
           const isChecked = masivoSelectedIds.has(t.id);
+          const inFranja = hasFranja && isTurnoEnFranjaMasivo(t, minDesde, minHasta);
           const hasEmail = Boolean(t.email && t.email.includes('@'));
           return `
-            <label class="flex items-center justify-between gap-2 px-2.5 py-2 hover:bg-slate-50 cursor-pointer">
+            <label class="flex items-center justify-between gap-2 px-2.5 py-2 ${isChecked ? 'bg-rose-50/70' : 'hover:bg-slate-50'} cursor-pointer">
               <div class="flex items-center gap-2 min-w-0">
                 <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleMasivoPacienteCheck('${t.id}', this.checked)" class="w-3.5 h-3.5 accent-rose-600 rounded shrink-0" />
                 <div class="min-w-0">
@@ -3640,9 +3715,12 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
                   </div>
                 </div>
               </div>
-              <span class="text-[10px] font-bold px-1.5 py-0.5 rounded shrink-0 ${t.estado === 'Cancelado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}">
-                ${escapeHtml(t.estado)}
-              </span>
+              <div class="flex items-center gap-1 shrink-0">
+                ${inFranja ? '<span class="text-[9px] font-bold px-1.5 py-0.5 rounded bg-rose-100 text-rose-800">En franja</span>' : ''}
+                <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${t.estado === 'Cancelado' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}">
+                  ${escapeHtml(t.estado)}
+                </span>
+              </div>
             </label>
           `;
         }).join('');
@@ -3694,21 +3772,26 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
     }
 
     function actualizarTextoMailMasivo() {
-      const desde = document.getElementById('masivoHoraDesde')?.value || '09:00';
-      const hasta = document.getElementById('masivoHoraHasta')?.value || '15:00';
-      const fecha = (document.getElementById('masivoFecha')?.value || '').trim() || (masivoCurrentMatches[0]?.fecha || '');
-      const servicio = (document.getElementById('masivoServicio')?.value || '').trim() || 'Servicio de Resonancia Magnética';
+      const desde = (document.getElementById('masivoHoraDesde')?.value || '').trim();
+      const hasta = (document.getElementById('masivoHoraHasta')?.value || '').trim();
+      const fecha = (document.getElementById('masivoFecha')?.value || '').trim();
+      const servicio = (document.getElementById('masivoServicio')?.value || '').trim() || 'el servicio correspondiente a su estudio';
       const filial = (document.getElementById('customPdfFilial')?.value || 'Sede Maschwitz').trim();
 
       const selMotivo = document.getElementById('masivoMotivoSelect')?.value || 'mantenimiento técnico del equipo';
       const customMotivo = (document.getElementById('masivoMotivoCustom')?.value || '').trim();
       const motivo = selMotivo === '__custom__' ? (customMotivo || 'inconvenientes operativos') : selMotivo;
 
+      let fraseHorario = 'en el horario de su turno';
+      if (desde && hasta) fraseHorario = `en la franja horaria de ${desde} a ${hasta} hs`;
+      else if (desde) fraseHorario = `a partir de las ${desde} hs`;
+      else if (hasta) fraseHorario = `hasta las ${hasta} hs`;
+
       const fechaTxt = fecha ? ` del ${fecha}` : '';
       const subject = `AVISO IMPORTANTE - TURNO ANULADO${fecha ? ` (${fecha})` : ''} - Argus Diagnóstico Médico`;
       const body = `Estimado/a paciente:
 
-Le informamos que por ${motivo}, el ${servicio} de ${filial} no estará operativo en la franja horaria de ${desde} a ${hasta} hs${fechaTxt}, por lo que lamentablemente debemos anular su turno.
+Le informamos que por ${motivo}, ${servicio} de ${filial} no estará operativo ${fraseHorario}${fechaTxt}, por lo que lamentablemente debemos anular su turno.
 
 *TURNO ANULADO*
 Nos estaremos comunicando con usted durante el transcurso del día para asignarle un nuevo turno a la brevedad.
@@ -3754,7 +3837,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     function copiarCcoMasivo() {
       const cco = document.getElementById('masivoCcoInput')?.value.trim() || '';
       if (!cco) {
-        showToast('No hay correos seleccionados en esta franja horaria.', 'error');
+        showToast('No hay correos seleccionados.', 'error');
         return;
       }
       copyTextToClipboard(cco);
@@ -3775,11 +3858,10 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
       const body = document.getElementById('masivoBodyInput')?.value || '';
 
       if (!cco) {
-        showToast('No hay pacientes con correo en la franja seleccionada. Podés copiar el texto o llamar a los que figuran sin mail.', 'error');
+        showToast('No hay pacientes con correo seleccionados. Podés copiar el texto o llamar a los que figuran sin mail.', 'error');
         return;
       }
 
-      // Copiar el CCO al portapapeles como respaldo por si Roundcube recorta _bcc en listas muy largas
       copyTextToClipboard(cco);
       const cancelados = aplicarCancelacionMasivaSiCorresponde();
 
@@ -3945,6 +4027,9 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function abrirModalPacman() {
+      if (document.activeElement && typeof document.activeElement.blur === 'function') {
+        document.activeElement.blur();
+      }
       pacModalOpen = true;
       pacRunning = false;
       if (pacRafId) cancelAnimationFrame(pacRafId);
@@ -4003,7 +4088,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     }
 
     function resetPacmanEntities() {
-      pacPlayer = { x: 9, y: 15, dx: 0, dy: 0, nextDx: -1, nextDy: 0 };
+      pacPlayer = { x: 9, y: 15, dx: -1, dy: 0, nextDx: 0, nextDy: 0 };
       pacGhosts = [
         { name: 'Blinky', color: '#ef4444', x: 9,  y: 7, dx: -1, dy: 0, homeX: 9,  homeY: 9, scatterX: 17, scatterY: 1,  mode: 'chase', releaseDelay: 0,   decidedX: null, decidedY: null, bobPhase: 0 },
         { name: 'Pinky',  color: '#f472b6', x: 8,  y: 9, dx: 0,  dy: 0, homeX: 8,  homeY: 9, scatterX: 1,  scatterY: 1,  mode: 'house', releaseDelay: 1.5, decidedX: null, decidedY: null, bobPhase: 1.5 },
@@ -4032,6 +4117,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
 
       pacRunning = true;
       pacLastTime = performance.now();
+      document.getElementById('pacmanCanvas')?.focus();
       playPacTone(523, 0.1, 'triangle', 0.05);
       setTimeout(() => playPacTone(659, 0.12, 'triangle', 0.05), 110);
 
@@ -4126,7 +4212,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
           pacScore += 50;
           pacFrightTimer = Math.max(4, 7.5 - (pacLevel - 1) * 0.5);
           pacGhostCombo = 0;
-          // Al agarrar bola de poder, los fantasmas activos invierten dirección como en el arcade original
           pacGhosts.forEach(g => {
             if (g.mode === 'chase') {
               g.dx = -g.dx;
@@ -4246,49 +4331,53 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
     function movePacEntity(ent, step, isGhost) {
       const rx = Math.round(ent.x);
       const ry = Math.round(ent.y);
-      const nearCenter = Math.abs(ent.x - rx) < 0.18 && Math.abs(ent.y - ry) < 0.18;
+      const nearCenter = Math.abs(ent.x - rx) <= 0.24 && Math.abs(ent.y - ry) <= 0.24;
 
-      if ((ent.nextDx !== 0 || ent.nextDy !== 0)) {
+      if ((ent.nextDx !== 0 || ent.nextDy !== 0) && (ent.nextDx !== ent.dx || ent.nextDy !== ent.dy)) {
         const isOpposite = ent.nextDx === -ent.dx && ent.nextDy === -ent.dy && (ent.dx !== 0 || ent.dy !== 0);
         if (isOpposite) {
           ent.dx = ent.nextDx;
           ent.dy = ent.nextDy;
+          ent.nextDx = 0;
+          ent.nextDy = 0;
         } else if (nearCenter && !isPacWall(rx + ent.nextDx, ry + ent.nextDy, isGhost)) {
           ent.x = rx;
           ent.y = ry;
           ent.dx = ent.nextDx;
           ent.dy = ent.nextDy;
+          ent.nextDx = 0;
+          ent.nextDy = 0;
         }
       }
+
+      if (ent.dx === 0 && ent.dy === 0) return;
 
       if (ent.dx !== 0) ent.y = ry;
       if (ent.dy !== 0) ent.x = rx;
 
-      const nextX = ent.x + ent.dx * step;
-      const nextY = ent.y + ent.dy * step;
+      let nextX = ent.x + ent.dx * step;
+      let nextY = ent.y + ent.dy * step;
 
       // Túnel lateral en la fila 9
-      if (Math.round(nextY) === 9) {
-        if (nextX < -0.5) {
-          ent.x = PAC_COLS - 0.5;
+      if (ry === 9) {
+        if (nextX < -0.45) {
+          ent.x = PAC_COLS - 0.55;
           return;
         }
-        if (nextX > PAC_COLS - 0.5) {
-          ent.x = -0.5;
+        if (nextX > PAC_COLS - 0.45) {
+          ent.x = -0.45;
           return;
         }
       }
 
-      const lookCol = ent.dx > 0 ? Math.floor(nextX + 0.45) : ent.dx < 0 ? Math.ceil(nextX - 0.45) : Math.round(nextX);
-      const lookRow = ent.dy > 0 ? Math.floor(nextY + 0.45) : ent.dy < 0 ? Math.ceil(nextY - 0.45) : Math.round(nextY);
+      // Frenar exactamente en el centro de la casilla libre si la siguiente es pared (evita quedar trabado)
+      if (ent.dx > 0 && isPacWall(rx + 1, ry, isGhost) && nextX > rx) nextX = rx;
+      if (ent.dx < 0 && isPacWall(rx - 1, ry, isGhost) && nextX < rx) nextX = rx;
+      if (ent.dy > 0 && isPacWall(rx, ry + 1, isGhost) && nextY > ry) nextY = ry;
+      if (ent.dy < 0 && isPacWall(rx, ry - 1, isGhost) && nextY < ry) nextY = ry;
 
-      if (!isPacWall(lookCol, lookRow, isGhost)) {
-        ent.x = nextX;
-        ent.y = nextY;
-      } else {
-        ent.x = Math.round(ent.x);
-        ent.y = Math.round(ent.y);
-      }
+      ent.x = nextX;
+      ent.y = nextY;
     }
 
     function chooseGhostDirectionAtTile(g, cx, cy, idx) {
@@ -4299,7 +4388,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
         { dx: 0, dy: -1 }
       ];
 
-      // Nunca volver a entrar en la casa (allowHouse = false) ni girar 180° salvo callejón sin salida
       const validDirs = dirs.filter(d => {
         if (d.dx === -g.dx && d.dy === -g.dy) return false;
         return !isPacWall(cx + d.dx, cy + d.dy, false);
@@ -4321,7 +4409,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
 
       let chosen = validDirs[0];
       if (pacFrightTimer > 0) {
-        // Asustado: prioriza alejarse de Pac-Man con un toque aleatorio
         if (Math.random() < 0.35) {
           chosen = validDirs[Math.floor(Math.random() * validDirs.length)];
         } else {
@@ -4335,7 +4422,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
           });
         }
       } else {
-        // Alternar breves fases de dispersión (scatter) y persecución (chase) para que no se encimen todos juntos
         const cycleSec = pacScatterTimer % 26;
         const isScatter = cycleSec < 5;
 
@@ -4346,15 +4432,12 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
           ty = g.scatterY;
         } else {
           if (idx === 1) {
-            // Pinky: intenta emboscar 3 casillas delante de Pac-Man
             tx = pacPlayer.x + pacPlayer.dx * 3;
             ty = pacPlayer.y + pacPlayer.dy * 3;
           } else if (idx === 2) {
-            // Inky: flanquea por el lado opuesto
             tx = pacPlayer.x + pacPlayer.dx * 2 - ((pacGhosts[0]?.x || pacPlayer.x) - pacPlayer.x) * 0.5;
             ty = pacPlayer.y + pacPlayer.dy * 2 - ((pacGhosts[0]?.y || pacPlayer.y) - pacPlayer.y) * 0.5;
           } else if (idx === 3 && Math.hypot(cx - pacPlayer.x, cy - pacPlayer.y) < 5) {
-            // Clyde: si está muy cerca se retira a su esquina
             tx = g.scatterX;
             ty = g.scatterY;
           }
@@ -4418,7 +4501,6 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`;
           g.y = nextTileY;
           remaining -= distToCenter;
 
-          // Túnel lateral en la fila 9
           if (Math.round(g.y) === 9) {
             if (g.x < 0) g.x = PAC_COLS - 1;
             else if (g.x >= PAC_COLS) g.x = 0;
