@@ -2598,6 +2598,59 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
       return '';
     }
 
+    function cleanPhoneValue(raw) {
+      if (raw === undefined || raw === null) return '';
+      let s = String(raw).trim();
+      if (!s) return '';
+      if (/^\d+\.0+$/.test(s)) s = s.split('.')[0];
+      const norm = normalizeText(s);
+      if (!norm || norm === '-' || norm === '--' || norm === 's/d' || norm === 'n/a' || norm === 'null' || norm === 'no tiene' || norm === 'sin dato') {
+        return '';
+      }
+      const digits = s.replace(/\D/g, '');
+      if (digits.length < 4 || /^0+$/.test(digits)) return '';
+      return s;
+    }
+
+    function extractPhonesFromRow(row) {
+      const entries = Object.entries(row || {});
+      const celList = [];
+      const partList = [];
+      const seenDigits = new Set();
+
+      const addUnique = (targetArr, rawVal) => {
+        const cleaned = cleanPhoneValue(rawVal);
+        if (!cleaned) return;
+        const digits = cleaned.replace(/\D/g, '');
+        if (seenDigits.has(digits)) return;
+        seenDigits.add(digits);
+        targetArr.push(cleaned);
+      };
+
+      // 1) Priorizar columnas de Celular / Móvil / WhatsApp
+      entries.forEach(([k, v]) => {
+        const nk = normalizeText(k);
+        if (nk && /\bcel\b|\bcel\.|celular|movil|whatsapp|\bwsp\b/.test(nk)) {
+          addUnique(celList, v);
+        }
+      });
+
+      // 2) Leer también Teléfono Particular / Fijo / General sin pisar el celular
+      entries.forEach(([k, v]) => {
+        const nk = normalizeText(k);
+        if (nk && !/\bcel\b|\bcel\.|celular|movil|whatsapp|\bwsp\b/.test(nk) && /telefono|\btel\b|\btel\.|fono/.test(nk)) {
+          addUnique(partList, v);
+        }
+      });
+
+      if (celList.length > 0 && partList.length > 0) {
+        return `Cel: ${celList.join(' / ')} | Part: ${partList.join(' / ')}`;
+      }
+      if (celList.length > 0) return celList.join(' / ');
+      if (partList.length > 0) return partList.join(' / ');
+      return '';
+    }
+
     function handleFileUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -2661,7 +2714,7 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
         const dni = String(findColumnValue(row, ['dni', 'documento', 'nro documento', 'nro. doc'])).trim();
         const fechaNacimiento = normalizeDateDDMMYYYY(findColumnValue(row, ['fecha de nacimiento', 'fecha nacimiento', 'f. nac', 'nacimiento']));
         const entidad = String(findColumnValue(row, ['entidad', 'obra social', 'cobertura', 'financiador', 'prepaga'])).trim().toUpperCase();
-        const telefono = String(findColumnValue(row, ['telefono', 'teléfono', 'celular', 'tel', 'movil'])).trim();
+        const telefono = extractPhonesFromRow(row);
         const email = String(findColumnValue(row, ['e-mail paciente', 'email paciente', 'email', 'e-mail', 'correo', 'mail'])).trim();
         const practicaNombre = String(findColumnValue(row, ['practica', 'práctica', 'prestacion', 'prestación', 'estudio'], ['codigo', 'código'])).trim().toUpperCase();
         const codigoExplicit = cleanPracticeCode(findColumnValue(row, ['codigo practica', 'código práctica', 'codigo prestacion', 'cod practica', 'codigo']));
@@ -2694,7 +2747,17 @@ Muchas gracias por comunicarse con _Argus Diagnóstico Médico._`
             existing.observaciones = existing.observaciones ? `${existing.observaciones} | ${observaciones}` : observaciones;
           }
           if (!existing.email && email) existing.email = email;
-          if (!existing.telefono && telefono) existing.telefono = telefono;
+          if (telefono) {
+            if (!existing.telefono) {
+              existing.telefono = telefono;
+            } else {
+              const newDigits = telefono.replace(/\D/g, '');
+              const curDigits = existing.telefono.replace(/\D/g, '');
+              if (newDigits && !curDigits.includes(newDigits)) {
+                existing.telefono = `${existing.telefono} / ${telefono}`;
+              }
+            }
+          }
           if (!existing.fechaNacimiento && fechaNacimiento) {
             existing.fechaNacimiento = fechaNacimiento;
             existing.edad = edad;
